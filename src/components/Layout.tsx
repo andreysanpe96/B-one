@@ -21,7 +21,7 @@ export function Layout() {
           <NavLink to="/catalogo">Catálogo</NavLink>
           <NavLink to={session ? "/cuenta" : "/ingresar"}>{session ? "Mi cuenta" : "Ingresar"}</NavLink>
           {hasAdminRole && <NavLink to="/admin">Administrar</NavLink>}
-          <NavLink to="/carrito" className="cart">Carrito <b aria-label={`${count} productos`}>{count}</b></NavLink>
+          <NavLink to="/carrito" className="cart">Carrito <b aria-label={count === 1 ? "1 producto" : `${count} productos`}>{count}</b></NavLink>
         </nav>
       </header>
       <main id="contenido"><Outlet /></main>

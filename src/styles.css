@@ -40,7 +40,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .link { background: none; border: 0; padding: 8px 0; color: var(--blue); text-decoration: underline; text-underline-offset: .2em; }
 
 .hero { background: var(--yellow); padding: 24px var(--pad) 32px; overflow: hidden; }
-.hero h1 { font-size: 25vw; font-weight: 900; font-stretch: 125%; line-height: .82; letter-spacing: -.05em; margin: 2vw 0 4vw -.04em; white-space: nowrap; }
+.hero h1 { font-size: 22.5vw; font-weight: 900; font-stretch: 125%; line-height: .82; letter-spacing: -.05em; margin: 2vw 0 4vw -.04em; white-space: nowrap; }
 .hero > div { display: flex; flex-wrap: wrap; gap: 20px 40px; align-items: center; justify-content: space-between; }
 .hero p { font-size: 1.125rem; max-width: 40ch; }
 
@@ -64,6 +64,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .pic { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--fog); }
 .pic.none { display: grid; grid-auto-flow: column; place-content: center; align-items: center; font-weight: 900; font-stretch: 125%; color: #a9adb8; font-size: 1.25rem; }
 .pic.none i { background: #a9adb8; vertical-align: 0; margin-bottom: .35em; }
+.lines .pic.none, .thumbs .pic.none, .photos .pic.none { font-size: .8125rem; } .rows .pic.none { font-size: .5625rem; }
 .pic.contain { object-fit: contain; }
 .price { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; font-variant-numeric: tabular-nums; }
 .price s { color: var(--soft); font-size: .875rem; } .price em { font-style: normal; font-weight: 700; color: var(--red); font-size: .875rem; }

@@ -17,7 +17,8 @@ const Admin = lazy(() => import("./pages/admin/Admin"));
 
 export default function App() {
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  // Con llaves: scrollTo devuelve una promesa en navegadores recientes y React no debe recibirla.
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return (
     <Suspense fallback={<Loading />}>
       <Routes>
