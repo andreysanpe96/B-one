@@ -43,6 +43,18 @@ En una base nueva, tras las migraciones, registra la dirección de los avisos:
 insert into private.app_config values ('notify_url', 'https://TU-PROYECTO.supabase.co/functions/v1/notify');
 ```
 
-y despliega `notify` con `--no-verify-jwt` (valida su propia firma). Cambia también el dominio de Supabase en `vercel.json`.
+y despliega `notify` con `--no-verify-jwt` (valida su propia firma). Cambia también el dominio de Supabase en `vercel.json` y `public/_headers`.
+
+## Publicar en Cloudflare Pages
+
+El plan gratuito de Vercel no permite uso comercial. Cloudflare Pages sirve la misma web:
+
+1. En Cloudflare, crea un proyecto de **Pages** conectado a este repositorio (rama `main`).
+2. Framework: ninguno. Build command: `npm run build`. Output directory: `dist`.
+3. Variables: `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (los mismos valores de Vercel).
+4. Con la nueva dirección, actualiza Site URL y Redirect URLs en Supabase Auth y el secreto `SITE_URL`.
+5. Comprueba la web nueva y después elimina el proyecto de Vercel.
+
+Las cabeceras de seguridad están en `public/_headers`. No agregues un `404.html`: sin él, Pages entrega la aplicación en todas las rutas.
 
 Seguridad y pendientes: [SECURITY.md](SECURITY.md).
