@@ -1,4 +1,4 @@
-# Cabeceras para Cloudflare Pages. Deben coincidir con vercel.json (lo verifica hosting.test.ts).
+# Cabeceras para Cloudflare. Deben coincidir con vercel.json (lo verifica hosting.test.ts).
 /*
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://plgygyopoggrxborrpwc.supabase.co; connect-src 'self' https://plgygyopoggrxborrpwc.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=63072000; includeSubDomains
