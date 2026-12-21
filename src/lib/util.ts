@@ -35,6 +35,8 @@ export const STATUS: Record<OrderStatus, string> = {
   pendiente: "Por aprobar", aprobado: "Aprobado", preparando: "En preparación", enviado: "Enviado",
   entregado: "Entregado", rechazado: "Rechazado", cancelado: "Cancelado",
 };
+/** Estados en los que el total ya es definitivo y se puede cobrar. */
+export const PAYABLE: OrderStatus[] = ["aprobado", "preparando", "enviado", "entregado"];
 export const NEXT: Record<OrderStatus, OrderStatus[]> = {
   pendiente: ["aprobado", "rechazado"], aprobado: ["preparando", "cancelado"], preparando: ["enviado", "cancelado"],
   enviado: ["entregado", "cancelado"], entregado: [], rechazado: [], cancelado: [],

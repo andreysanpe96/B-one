@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { errorText, imageUrl } from "../lib/supabase";
 import type { CatalogItem, Order, OrderStatus } from "../lib/types";
-import { cop, date, STATUS } from "../lib/util";
+import { cop, date, PAYABLE, STATUS } from "../lib/util";
 
 export const Loading = () => <p className="loading" role="status">Cargando…</p>;
 
@@ -49,6 +49,10 @@ export function ProductCard({ p }: { p: CatalogItem }) {
 }
 
 export const StatusPill = ({ s }: { s: OrderStatus }) => <span className={`pill ${s}`}>{STATUS[s]}</span>;
+
+/** Pago, aparte del estado. No se muestra si no hay nada que cobrar. */
+export const PaidPill = ({ o }: { o: Pick<Order, "status" | "paid_at"> }) =>
+  o.paid_at ? <span className="pill paid">Pagado</span> : PAYABLE.includes(o.status) ? <span className="pill unpaid">Pendiente de pago</span> : null;
 
 /** Detalle compartido entre la vista del cliente y la del administrador. */
 export function OrderDetail({ order }: { order: Order }) {

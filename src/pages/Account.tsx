@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { Failed, Field, Loading, Message, StatusPill } from "../components/ui";
+import { Failed, Field, Loading, Message, PaidPill, StatusPill } from "../components/ui";
 import { useStore } from "../lib/store";
 import { errorText, must, supabase } from "../lib/supabase";
 import type { Order } from "../lib/types";
@@ -15,9 +15,9 @@ export function Account() {
     if (!uid) return null;
     const [profile, orders] = await Promise.all([
       must(supabase.from("profiles").select("full_name,phone").eq("id", uid).single()),
-      must(supabase.from("orders").select("id,number,status,total_cop,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(100)),
+      must(supabase.from("orders").select("id,number,status,total_cop,created_at,paid_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(100)),
     ]);
-    return { profile, orders: orders as Pick<Order, "id" | "number" | "status" | "total_cop" | "created_at">[] };
+    return { profile, orders: orders as Pick<Order, "id" | "number" | "status" | "total_cop" | "created_at" | "paid_at">[] };
   }, [uid]);
   if (!ready) return <Loading />;
   if (!session) return <Navigate to="/ingresar?volver=/cuenta" replace />;
@@ -36,7 +36,7 @@ export function Account() {
         <h1>Mis pedidos</h1>
         {data.orders.length === 0 ? <p>Aún no has hecho pedidos. <Link to="/catalogo">Ver el catálogo</Link></p> :
           <ul className="rows">{data.orders.map((o) => (
-            <li key={o.id}><Link to={`/pedido/${o.id}`}><b>#{o.number}</b><span>{date(o.created_at)}</span><StatusPill s={o.status} /><b>{cop(o.total_cop)}</b></Link></li>))}</ul>}
+            <li key={o.id}><Link to={`/pedido/${o.id}`}><b>#{o.number}</b><span>{date(o.created_at)}</span><StatusPill s={o.status} /><PaidPill o={o} /><b>{cop(o.total_cop)}</b></Link></li>))}</ul>}
       </div>
       <aside className="summary">
         <h2>Mis datos</h2>

@@ -1,32 +1,33 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Empty, Failed, Field, Loading, Message, OrderDetail, StatusPill } from "../../components/ui";
+import { Empty, Failed, Field, Loading, Message, OrderDetail, PaidPill, StatusPill } from "../../components/ui";
 import { fetchOrder } from "../../lib/orders";
 import { errorText, must, supabase } from "../../lib/supabase";
 import type { Order, OrderStatus } from "../../lib/types";
-import { cop, date, NEXT, STATUS, useAsync, waLink } from "../../lib/util";
+import { cop, date, NEXT, PAYABLE, STATUS, useAsync, waLink } from "../../lib/util";
 import { NotFound } from "../NotFound";
 
 const PAGE = 50;
 export function AdminOrders() {
   const [params, setParams] = useSearchParams();
   const raw = params.get("estado") ?? "pendiente";
-  const status = raw in STATUS || raw === "todos" ? raw : "pendiente";
+  const status = raw in STATUS || raw === "todos" || raw === "por-cobrar" ? raw : "pendiente";
   const [limit, setLimit] = useState(PAGE);
   const { data, error, reload } = useAsync(async () => {
-    let q = supabase.from("orders").select("id,number,status,total_cop,created_at,customer_name,city");
-    if (status !== "todos") q = q.eq("status", status);
+    let q = supabase.from("orders").select("id,number,status,total_cop,created_at,customer_name,city,paid_at");
+    if (status === "por-cobrar") q = q.in("status", PAYABLE).is("paid_at", null);
+    else if (status !== "todos") q = q.eq("status", status);
     return (await must(q.order("created_at", { ascending: false }).limit(limit))) as Order[];
   }, [status, limit]);
   return (
     <div className="page">
       <div className="pagehead"><h1>Pedidos</h1><button className="btn small ghost" onClick={reload}>Actualizar</button></div>
       <div className="chips" role="group" aria-label="Filtrar por estado">
-        {Object.entries({ ...STATUS, todos: "Todos" }).map(([k, t]) => <button key={k} aria-pressed={k === status} onClick={() => { setLimit(PAGE); setParams({ estado: k }); }}>{t}</button>)}
+        {Object.entries({ ...STATUS, "por-cobrar": "Por cobrar", todos: "Todos" }).map(([k, t]) => <button key={k} aria-pressed={k === status} onClick={() => { setLimit(PAGE); setParams({ estado: k }); }}>{t}</button>)}
       </div>
-      {error ? <Failed error={error} retry={reload} /> : !data ? <Loading /> : data.length === 0 ? <Empty title="No hay pedidos en este estado" /> :
+      {error ? <Failed error={error} retry={reload} /> : !data ? <Loading /> : data.length === 0 ? <Empty title="No hay pedidos aquí" /> :
         <ul className="rows">{data.map((o) => (
-          <li key={o.id}><Link to={`/admin/pedidos/${o.id}`}><b>#{o.number}</b><span>{o.customer_name}<small>{o.city} · {date(o.created_at)}</small></span><StatusPill s={o.status} /><b>{cop(o.total_cop)}</b></Link></li>))}</ul>}
+          <li key={o.id}><Link to={`/admin/pedidos/${o.id}`}><b>#{o.number}</b><span>{o.customer_name}<small>{o.city} · {date(o.created_at)}</small></span><StatusPill s={o.status} /><PaidPill o={o} /><b>{cop(o.total_cop)}</b></Link></li>))}</ul>}
       {data && data.length >= limit && <button className="btn ghost" onClick={() => setLimit(limit + PAGE)}>Cargar más</button>}
     </div>
   );
@@ -54,18 +55,27 @@ export function AdminOrder() {
   const move = async (s: OrderStatus) => {
     if (s === "aprobado" && needsShipping && !/^\d+$/.test(shipping)) return setMsg({ kind: "error", text: "Escribe el costo de envío (0 si es gratis)." });
     if ((s === "rechazado" || s === "cancelado") && !window.confirm(`¿${ACTION[s]} #${o.number}? El stock se repondrá y el cliente recibirá un aviso.`)) return;
+    if (s === "enviado" && !o.paid_at && !window.confirm(`El pedido #${o.number} sigue pendiente de pago. ¿Marcarlo como enviado de todas formas?`)) return;
     setBusy(true);
     const { error } = await supabase.rpc("update_order_status", { p_order: o.id, p_status: s, p_note: note, p_shipping_cop: s === "aprobado" && needsShipping ? Number(shipping) : null });
     setMsg(error ? { kind: "error", text: errorText(error) } : { kind: "ok", text: `Pedido ${STATUS[s].toLowerCase()}.` });
     if (!error) setNote("");
     setBusy(false); reload();
   };
+  const pay = async (paid: boolean) => {
+    if (!paid && !window.confirm(`¿Quitar la marca de pagado del pedido #${o.number}?`)) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("set_order_paid", { p_order: o.id, p_paid: paid });
+    setMsg(error ? { kind: "error", text: errorText(error) } : { kind: "ok", text: paid ? "Pago confirmado." : "Pedido pendiente de pago." });
+    setBusy(false); reload();
+  };
+  const ended = o.status === "cancelado" || o.status === "rechazado";
   const phone = o.customer_phone.replace(/\D/g, "");
   return (
     <div className="page split">
       <div>
         <Link to="/admin/pedidos">Volver a pedidos</Link>
-        <h1>Pedido #{o.number}</h1><StatusPill s={o.status} />
+        <h1>Pedido #{o.number}</h1><StatusPill s={o.status} /> <PaidPill o={o} />
         <OrderDetail order={o} />
       </div>
       <aside className="summary">
@@ -76,6 +86,15 @@ export function AdminOrder() {
           <Field label="Nota (opcional)" hint="El cliente la verá, por ejemplo: número de guía."><textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           {NEXT[o.status].map((s, i) => <button key={s} className={`btn ${i ? "ghost" : ""}`} disabled={busy} onClick={() => move(s)}>{ACTION[s]}</button>)}
         </div>}
+        <h2>Pago</h2>
+        {o.paid_at ? <>
+          <p>Pagado: {cop(o.total_cop)}<br /><small>Marcado el {date(o.paid_at)}</small></p>
+          {ended && <p className="warn">El pedido se canceló después de pagado. Devuelve el dinero y luego quita la marca.</p>}
+          <button className="btn ghost" disabled={busy} onClick={() => pay(false)}>Quitar marca de pagado</button>
+        </> : PAYABLE.includes(o.status) ? <>
+          <p>Por cobrar: {cop(o.total_cop)}</p>
+          <button className="btn" disabled={busy} onClick={() => pay(true)}>Marcar como pagado</button>
+        </> : <p>{ended ? "No hay nada por cobrar." : "Podrás marcar el pago cuando apruebes el pedido."}</p>}
         <h2>Cliente</h2>
         <p><a href={`mailto:${o.customer_email}`}>{o.customer_email}</a><br />
           <a href={waLink(phone.length === 10 ? `57${phone}` : phone, `Hola ${o.customer_name}, te escribimos de B'ONE por tu pedido #${o.number}.`)} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a></p>

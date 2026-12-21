@@ -57,6 +57,8 @@ begin
   exception when raise_exception then if sqlerrm not like 'Solo quedan%' then raise; end if; end;
   begin perform public.update_order_status(o,'aprobado','',0); raise exception 'FALLO: cliente aprobó';
   exception when insufficient_privilege then null; end;
+  begin perform public.set_order_paid(o, true); raise exception 'FALLO: cliente marcó pago';
+  exception when insufficient_privilege then null; end;
   begin perform public.claim_notifications(5); raise exception 'FALLO: cliente leyó avisos';
   exception when insufficient_privilege then null; end;
 
@@ -72,7 +74,13 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub',jefe,'role','authenticated','aal','aal2')::text, true);
   begin perform public.update_order_status(o,'enviado'); raise exception 'FALLO: salto de estado';
   exception when raise_exception then if sqlerrm not like 'No se puede%' then raise; end if; end;
+  begin perform public.set_order_paid(o, true); raise exception 'FALLO: pago antes de aprobar';
+  exception when raise_exception then if sqlerrm not like 'Solo puedes marcar%' then raise; end if; end;
   perform public.update_order_status(o,'aprobado','ok',12000);
+  perform public.set_order_paid(o, true);
+  assert (select paid_at is not null and status = 'aprobado' from public.orders where id = o), 'FALLO: marcar pago';
+  perform public.set_order_paid(o, false);
+  assert (select paid_at is null from public.orders where id = o), 'FALLO: quitar pago';
   perform public.update_order_status(o,'cancelado');
   assert (select stock from public.product_variants where id = v) = 3, 'FALLO: no repuso stock';
 
