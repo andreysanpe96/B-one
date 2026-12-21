@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 
-export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
+// Tolera una barra final en la variable: con ella fallarían las direcciones de las fotos.
+export const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string).replace(/\/+$/, "");
 export const supabase = createClient(SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string, {
   auth: { flowType: "pkce" },
 });
