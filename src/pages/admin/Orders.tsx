@@ -1,0 +1,87 @@
+import { useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Empty, Failed, Field, Loading, Message, OrderDetail, StatusPill } from "../../components/ui";
+import { fetchOrder } from "../../lib/orders";
+import { errorText, must, supabase } from "../../lib/supabase";
+import type { Order, OrderStatus } from "../../lib/types";
+import { cop, date, NEXT, STATUS, useAsync, waLink } from "../../lib/util";
+import { NotFound } from "../NotFound";
+
+const PAGE = 50;
+export function AdminOrders() {
+  const [params, setParams] = useSearchParams();
+  const raw = params.get("estado") ?? "pendiente";
+  const status = raw in STATUS || raw === "todos" ? raw : "pendiente";
+  const [limit, setLimit] = useState(PAGE);
+  const { data, error, reload } = useAsync(async () => {
+    let q = supabase.from("orders").select("id,number,status,total_cop,created_at,customer_name,city");
+    if (status !== "todos") q = q.eq("status", status);
+    return (await must(q.order("created_at", { ascending: false }).limit(limit))) as Order[];
+  }, [status, limit]);
+  return (
+    <div className="page">
+      <div className="pagehead"><h1>Pedidos</h1><button className="btn small ghost" onClick={reload}>Actualizar</button></div>
+      <div className="chips" role="group" aria-label="Filtrar por estado">
+        {Object.entries({ ...STATUS, todos: "Todos" }).map(([k, t]) => <button key={k} aria-pressed={k === status} onClick={() => { setLimit(PAGE); setParams({ estado: k }); }}>{t}</button>)}
+      </div>
+      {error ? <Failed error={error} retry={reload} /> : !data ? <Loading /> : data.length === 0 ? <Empty title="No hay pedidos en este estado" /> :
+        <ul className="rows">{data.map((o) => (
+          <li key={o.id}><Link to={`/admin/pedidos/${o.id}`}><b>#{o.number}</b><span>{o.customer_name}<small>{o.city} · {date(o.created_at)}</small></span><StatusPill s={o.status} /><b>{cop(o.total_cop)}</b></Link></li>))}</ul>}
+      {data && data.length >= limit && <button className="btn ghost" onClick={() => setLimit(limit + PAGE)}>Cargar más</button>}
+    </div>
+  );
+}
+
+const ACTION: Record<OrderStatus, string> = {
+  pendiente: "", aprobado: "Aprobar pedido", preparando: "Pasar a preparación", enviado: "Marcar como enviado",
+  entregado: "Marcar como entregado", rechazado: "Rechazar", cancelado: "Cancelar pedido",
+};
+type Notice = { id: number; channel: string; audience: string; status: string; last_error: string | null };
+
+export function AdminOrder() {
+  const { id = "" } = useParams();
+  const [note, setNote] = useState("");
+  const [shipping, setShipping] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const { data: o, error, loading, reload } = useAsync(() => fetchOrder(id), [id]);
+  const notices = useAsync(async () => (await must(supabase.from("notifications").select("id,channel,audience,status,last_error").eq("order_id", id).order("id"))) as Notice[], [id, o?.status]);
+  if (error) return <Failed error={error} retry={reload} />;
+  if (loading && !o) return <Loading />;
+  if (!o) return <NotFound />;
+
+  const needsShipping = o.status === "pendiente" && o.shipping_cop === null;
+  const move = async (s: OrderStatus) => {
+    if (s === "aprobado" && needsShipping && !/^\d+$/.test(shipping)) return setMsg({ kind: "error", text: "Escribe el costo de envío (0 si es gratis)." });
+    if ((s === "rechazado" || s === "cancelado") && !window.confirm(`¿${ACTION[s]} #${o.number}? El stock se repondrá y el cliente recibirá un aviso.`)) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("update_order_status", { p_order: o.id, p_status: s, p_note: note, p_shipping_cop: s === "aprobado" && needsShipping ? Number(shipping) : null });
+    setMsg(error ? { kind: "error", text: errorText(error) } : { kind: "ok", text: `Pedido ${STATUS[s].toLowerCase()}.` });
+    if (!error) setNote("");
+    setBusy(false); reload();
+  };
+  const phone = o.customer_phone.replace(/\D/g, "");
+  return (
+    <div className="page split">
+      <div>
+        <Link to="/admin/pedidos">Volver a pedidos</Link>
+        <h1>Pedido #{o.number}</h1><StatusPill s={o.status} />
+        <OrderDetail order={o} />
+      </div>
+      <aside className="summary">
+        <h2>Cambiar estado</h2>
+        {msg && <Message kind={msg.kind}>{msg.text}</Message>}
+        {NEXT[o.status].length === 0 ? <p>Este pedido ya terminó.</p> : <div className="form">
+          {needsShipping && <Field label="Costo de envío (COP)" hint="Se suma al total del pedido."><input inputMode="numeric" value={shipping} onChange={(e) => setShipping(e.target.value.replace(/\D/g, ""))} /></Field>}
+          <Field label="Nota (opcional)" hint="El cliente la verá, por ejemplo: número de guía."><textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+          {NEXT[o.status].map((s, i) => <button key={s} className={`btn ${i ? "ghost" : ""}`} disabled={busy} onClick={() => move(s)}>{ACTION[s]}</button>)}
+        </div>}
+        <h2>Cliente</h2>
+        <p><a href={`mailto:${o.customer_email}`}>{o.customer_email}</a><br />
+          <a href={waLink(phone.length === 10 ? `57${phone}` : phone, `Hola ${o.customer_name}, te escribimos de B'ONE por tu pedido #${o.number}.`)} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a></p>
+        <h2>Avisos</h2>
+        <ul className="notices">{notices.data?.map((n) => <li key={n.id}>{n.channel === "email" ? "Correo" : "WhatsApp"} al {n.audience === "dueno" ? "dueño" : "cliente"}: <b>{n.status}</b>{n.last_error && <small>{n.last_error}</small>}</li>)}</ul>
+      </aside>
+    </div>
+  );
+}

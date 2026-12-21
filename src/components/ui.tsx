@@ -1,0 +1,86 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { errorText, imageUrl } from "../lib/supabase";
+import type { CatalogItem, Order, OrderStatus } from "../lib/types";
+import { cop, date, STATUS } from "../lib/util";
+
+export const Loading = () => <p className="loading" role="status">Cargando…</p>;
+
+export function Failed({ error, retry }: { error: unknown; retry?: () => void }) {
+  return <div className="notice error" role="alert"><p>{errorText(error)}</p>{retry && <button className="btn small" onClick={retry}>Reintentar</button>}</div>;
+}
+
+export function Message({ kind = "error", children }: { kind?: "error" | "ok" | "info"; children: ReactNode }) {
+  return children ? <div className={`notice ${kind}`} role={kind === "error" ? "alert" : "status"}>{children}</div> : null;
+}
+
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+  return <div className="empty"><h2>{title}</h2>{children}</div>;
+}
+
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
+}
+
+export function Picture({ path, alt, className = "" }: { path: string | null | undefined; alt: string; className?: string }) {
+  return path
+    ? <img className={`pic ${className}`} src={imageUrl(path)} alt={alt} loading="lazy" decoding="async" />
+    : <span className={`pic none ${className}`} role="img" aria-label={`${alt}: sin foto`}>B<i />ONE</span>;
+}
+
+export function Price({ list, final, discount }: { list: number; final: number; discount: number }) {
+  return (
+    <span className="price">
+      <b>{cop(final)}</b>
+      {discount > 0 && <><s aria-label={`Antes ${cop(list)}`}>{cop(list)}</s><em>−{discount}%</em></>}
+    </span>
+  );
+}
+
+export function ProductCard({ p }: { p: CatalogItem }) {
+  return (
+    <Link className="card" to={`/producto/${p.slug}`}>
+      <span className="frame"><Picture path={p.image_path} alt={p.name} />{p.stock === 0 && <span className="sold">Agotado</span>}</span>
+      <small>{p.brand_name}</small>
+      <strong>{p.name}</strong>
+      <Price list={p.price_cop} final={p.final_price_cop} discount={p.discount_percent} />
+    </Link>
+  );
+}
+
+export const StatusPill = ({ s }: { s: OrderStatus }) => <span className={`pill ${s}`}>{STATUS[s]}</span>;
+
+/** Detalle compartido entre la vista del cliente y la del administrador. */
+export function OrderDetail({ order }: { order: Order }) {
+  return (
+    <div className="order">
+      <ul className="lines">
+        {order.items.map((i) => (
+          <li key={i.id}>
+            <Picture path={i.image_path} alt={i.product_name} />
+            <div><strong>{i.product_name}</strong><small>{i.brand_name} · {i.size} · {i.color}</small><small>{i.quantity} × {cop(i.unit_price_cop)}</small></div>
+            <b>{cop(i.unit_price_cop * i.quantity)}</b>
+          </li>
+        ))}
+      </ul>
+      <Totals subtotal={order.subtotal_cop} discount={order.discount_cop} shipping={order.shipping_cop} total={order.total_cop} />
+      <h3>Entrega</h3>
+      <p>{order.customer_name}<br />{order.customer_phone}<br />{order.address}<br />{order.city}, {order.department}{order.notes && <><br />Nota: {order.notes}</>}</p>
+      <h3>Historial</h3>
+      <ol className="history">
+        {order.events.map((e) => <li key={e.id}><b>{STATUS[e.status]}</b><small>{date(e.created_at)}</small>{e.note && <p>{e.note}</p>}</li>)}
+      </ol>
+    </div>
+  );
+}
+
+export function Totals({ subtotal, discount, shipping, total }: { subtotal: number; discount: number; shipping: number | null; total: number }) {
+  return (
+    <dl className="totals">
+      <div><dt>Subtotal</dt><dd>{cop(subtotal)}</dd></div>
+      {discount > 0 && <div className="save"><dt>Descuentos</dt><dd>−{cop(discount)}</dd></div>}
+      <div><dt>Envío</dt><dd>{shipping === null ? "Por confirmar" : shipping === 0 ? "Gratis" : cop(shipping)}</dd></div>
+      <div className="sum"><dt>Total{shipping === null && " sin envío"}</dt><dd>{cop(total)}</dd></div>
+    </dl>
+  );
+}

@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin
+Disallow: /cuenta
+Disallow: /checkout
+Disallow: /pedido

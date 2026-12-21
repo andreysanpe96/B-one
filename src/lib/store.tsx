@@ -1,0 +1,81 @@
+import type { Session } from "@supabase/supabase-js";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { must, supabase } from "./supabase";
+import type { Settings } from "./types";
+
+type CartItem = { variantId: string; quantity: number };
+/** `key` identifica el intento de compra: si se reintenta, el servidor devuelve el mismo pedido. */
+type Cart = { key: string; items: CartItem[] };
+type Store = {
+  session: Session | null; ready: boolean; hasAdminRole: boolean; settings: Settings | null;
+  cart: Cart; count: number;
+  setQuantity: (variantId: string, quantity: number) => void;
+  add: (variantId: string, quantity: number) => void;
+  clearCart: () => void;
+};
+
+const Ctx = createContext<Store | null>(null);
+const KEY = "bone-carrito";
+const empty = (): Cart => ({ key: crypto.randomUUID(), items: [] });
+
+function readCart(): Cart {
+  try {
+    const c = JSON.parse(localStorage.getItem(KEY) ?? "") as Cart;
+    if (typeof c.key === "string" && Array.isArray(c.items))
+      return { key: c.key, items: c.items.filter((i) => typeof i.variantId === "string" && i.quantity >= 1 && i.quantity <= 10) };
+  } catch { /* carrito ausente o dañado */ }
+  return empty();
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [sessionReady, setSessionReady] = useState(false);
+  const [role, setRole] = useState<{ uid: string; admin: boolean } | null>(null);
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [cart, setCart] = useState<Cart>(readCart);
+
+  useEffect(() => {
+    must(supabase.from("store_settings").select("*").single()).then((s) => setSettings(s as Settings), () => {});
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => { setSession(s); setSessionReady(true); });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const uid = session?.user.id;
+  useEffect(() => {
+    if (!uid) return;
+    let live = true;
+    // Solo decide qué mostrar: los permisos reales los aplica la base de datos.
+    supabase.from("user_roles").select("role").eq("user_id", uid).maybeSingle()
+      .then(({ data }) => live && setRole({ uid, admin: data?.role === "admin" }));
+    return () => { live = false; };
+  }, [uid]);
+
+  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch { /* sin almacenamiento */ } }, [cart]);
+
+  const value = useMemo<Store>(() => {
+    const change = (id: string, f: (q: number) => number) => setCart((c) => {
+      const q = Math.min(10, f(c.items.find((i) => i.variantId === id)?.quantity ?? 0));
+      const rest = c.items.some((i) => i.variantId === id)
+        ? c.items.map((i) => (i.variantId === id ? { ...i, quantity: q } : i))
+        : [...c.items, { variantId: id, quantity: q }];
+      return { key: crypto.randomUUID(), items: rest.filter((i) => i.quantity > 0) };
+    });
+    return {
+      session, settings, cart,
+      ready: sessionReady && (!uid || role?.uid === uid),
+      hasAdminRole: !!uid && role?.uid === uid && role.admin,
+      count: cart.items.reduce((n, i) => n + i.quantity, 0),
+      setQuantity: (id, q) => change(id, () => q),
+      add: (id, q) => change(id, (old) => old + q),
+      clearCart: () => setCart(empty()),
+    };
+  }, [session, sessionReady, role, settings, cart, uid]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useStore() {
+  const s = useContext(Ctx);
+  if (!s) throw new Error("useStore fuera de StoreProvider");
+  return s;
+}

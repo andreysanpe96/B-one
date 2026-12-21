@@ -1,0 +1,165 @@
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Empty, Failed, Field, Loading, Message, Picture } from "../../components/ui";
+import { errorText, must, supabase } from "../../lib/supabase";
+import type { Brand, CatalogItem, Category, Product, ProductImage, Variant } from "../../lib/types";
+import { removeImage, uploadImage } from "../../lib/upload";
+import { compareSizes, cop, likeTerm, slugify, useAsync } from "../../lib/util";
+import { NotFound } from "../NotFound";
+
+const loadBrands = async () => (await must(supabase.from("brands").select("*").order("name"))) as Brand[];
+
+export function AdminProducts() {
+  const [params, setParams] = useSearchParams();
+  const [brand, q] = [params.get("marca") ?? "", params.get("q") ?? ""];
+  const [limit, setLimit] = useState(60);
+  const brands = useAsync(loadBrands, []);
+  const { data, error, reload } = useAsync(async () => {
+    let query = supabase.from("catalog").select("*");
+    if (brand) query = query.eq("brand_id", brand);
+    if (q) query = query.ilike("search_text", likeTerm(q));
+    return (await must(query.order("created_at", { ascending: false }).limit(limit))) as CatalogItem[];
+  }, [brand, q, limit]);
+  const set = (k: string, v: string) => setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; });
+  return (
+    <div className="page">
+      <div className="pagehead"><h1>Productos</h1><Link className="btn small" to={`/admin/productos/nuevo${brand ? `?marca=${brand}` : ""}`}>Nuevo producto</Link></div>
+      <form className="filters" onSubmit={(e) => { e.preventDefault(); set("q", String(new FormData(e.currentTarget).get("q")).trim()); }}>
+        <label><span>Marca</span><select value={brand} onChange={(e) => set("marca", e.target.value)}><option value="">Todas</option>{brands.data?.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+        <label><span>Buscar</span><input name="q" type="search" maxLength={60} defaultValue={q} /></label>
+      </form>
+      {error ? <Failed error={error} retry={reload} /> : !data ? <Loading /> : data.length === 0 ? <Empty title="No hay productos aquí" /> :
+        <ul className="rows">{data.map((p) => (
+          <li key={p.id}><Link to={`/admin/productos/${p.id}`}><Picture path={p.image_path} alt="" /><span><b>{p.name}</b><small>{p.brand_name} · {p.category_name}</small></span>
+            <span className={p.stock <= 3 ? "warn" : ""}>{p.stock} uds.</span>{!p.active && <span className="pill">Oculto</span>}<b>{cop(p.final_price_cop)}</b></Link></li>))}</ul>}
+      {data && data.length >= limit && <button className="btn ghost" onClick={() => setLimit(limit + 60)}>Cargar más</button>}
+    </div>
+  );
+}
+
+type Full = Product & { images: ProductImage[]; variants: Variant[] };
+
+export function AdminProduct() {
+  const { id = "" } = useParams();
+  const [params] = useSearchParams();
+  const isNew = id === "nuevo";
+  const go = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const { data, error, reload } = useAsync(async () => {
+    const [brands, categories, product] = await Promise.all([
+      loadBrands(),
+      must(supabase.from("categories").select("*").order("position")) as Promise<Category[]>,
+      isNew ? null : supabase.from("products").select("*, images:product_images(id,path,position), variants:product_variants(*)").eq("id", id)
+        .order("position", { referencedTable: "product_images" }).maybeSingle().then(({ data, error }) => { if (error) throw error; return data as Full | null; }),
+    ]);
+    return { brands, categories, product };
+  }, [id]);
+  if (error) return <Failed error={error} retry={reload} />;
+  if (!data) return <Loading />;
+  const p = data.product;
+  if (!isNew && !p) return <NotFound />;
+  if (data.brands.length === 0) return <Empty title="Primero crea una marca"><Link className="btn" to="/admin/marcas">Ir a marcas</Link></Empty>;
+
+  /** Ejecuta una acción mostrando el resultado y recargando los datos. */
+  const act = async (fn: () => Promise<unknown>, ok: string) => {
+    setBusy(true);
+    try { await fn(); setMsg({ kind: "ok", text: ok }); return true; } catch (e) { setMsg({ kind: "error", text: errorText(e) }); return false; }
+    finally { setBusy(false); reload(); }
+  };
+  const save = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const name = String(f.get("name")).trim();
+    const row = {
+      name, brand_id: String(f.get("brand")), category_id: String(f.get("category")), description: String(f.get("description")).trim(),
+      price_cop: Number(f.get("price")), discount_percent: Number(f.get("discount")) || 0, active: f.get("active") === "on", featured: f.get("featured") === "on",
+    };
+    if (p) return void act(() => must(supabase.from("products").update(row).eq("id", p.id).select("id").single()), "Producto guardado.");
+    setBusy(true);
+    try {
+      const slug = `${slugify(name) || "producto"}-${crypto.randomUUID().slice(0, 6)}`;
+      const created = await must(supabase.from("products").insert({ ...row, slug }).select("id").single());
+      go(`/admin/productos/${created.id}`, { replace: true });
+      setMsg({ kind: "ok", text: "Producto creado. Ahora agrega fotos, tallas y stock." });
+    } catch (err) { setMsg({ kind: "error", text: errorText(err) }); }
+    setBusy(false);
+  };
+  const upload = (files: FileList | null) => files?.length && act(async () => {
+    let position = Math.max(-1, ...p!.images.map((i) => i.position));
+    for (const file of files) {
+      const path = await uploadImage(file, "productos");
+      try { await must(supabase.from("product_images").insert({ product_id: p!.id, path, position: ++position }).select("id").single()); }
+      catch (e) { await removeImage(path); throw e; }
+    }
+  }, "Fotos agregadas.");
+  const addVariants = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    const sizes = [...new Set((String(f.get("sizes")).trim() || "Única").split(",").map((s) => s.trim()).filter(Boolean))];
+    const color = String(f.get("color")).trim() || "Único";
+    const rows = sizes.map((size) => ({ product_id: p!.id, size, color, color_hex: color === "Único" ? null : String(f.get("hex")), stock: Number(f.get("stock")) || 0 }));
+    if (await act(() => must(supabase.from("product_variants").insert(rows).select("id")), "Tallas agregadas.")) form.reset();
+  };
+  const remove = async () => {
+    if (!window.confirm(`¿Borrar ${p!.name}? No se puede deshacer. Los pedidos anteriores conservan su información.`)) return;
+    const { error } = await supabase.from("products").delete().eq("id", p!.id);
+    if (error) return setMsg({ kind: "error", text: errorText(error) });
+    if (p!.images.length) await supabase.storage.from("catalogo").remove(p!.images.map((i) => i.path));
+    go("/admin/productos", { replace: true });
+  };
+
+  return (
+    <div className="page split">
+      <form className="form" onSubmit={save} key={p?.id ?? "nuevo"}>
+        <Link to="/admin/productos">Volver a productos</Link>
+        <h1>{p?.name ?? "Nuevo producto"}</h1>
+        {msg && <Message kind={msg.kind}>{msg.text}</Message>}
+        <Field label="Nombre"><input name="name" required maxLength={120} defaultValue={p?.name} /></Field>
+        <Field label="Marca"><select name="brand" required defaultValue={p?.brand_id ?? params.get("marca") ?? ""}><option value="" disabled>Elige</option>{data.brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
+        <Field label="Categoría"><select name="category" required defaultValue={p?.category_id ?? ""}><option value="" disabled>Elige</option>{data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+        <Field label="Descripción"><textarea name="description" rows={5} maxLength={4000} defaultValue={p?.description} /></Field>
+        <Field label="Precio (COP)" hint="Sin puntos. Ejemplo: 89900"><input name="price" type="number" required min={100} max={100000000} step={1} defaultValue={p?.price_cop} /></Field>
+        <Field label="Descuento (%)"><input name="discount" type="number" min={0} max={90} step={1} defaultValue={p?.discount_percent ?? 0} /></Field>
+        <label className="check"><input name="active" type="checkbox" defaultChecked={p?.active ?? false} /><span>Visible en la tienda</span></label>
+        <label className="check"><input name="featured" type="checkbox" defaultChecked={p?.featured ?? false} /><span>Mostrar primero en la sección de su marca</span></label>
+        <button className="btn" disabled={busy}>{busy ? "Guardando…" : p ? "Guardar producto" : "Crear producto"}</button>
+        {p && <button type="button" className="link" onClick={remove}>Borrar producto</button>}
+      </form>
+      {p && <aside className="summary">
+        <h2>Fotos</h2>
+        <div className="photos">{p.images.map((im, i) => (
+          <figure key={im.id}><Picture path={im.path} alt={`Foto ${i + 1}`} />
+            <figcaption>{i === 0 ? "Principal" : <button className="link" disabled={busy} onClick={() => act(() => must(supabase.from("product_images").update({ position: p.images[0].position - 1 }).eq("id", im.id).select("id").single()), "Foto principal cambiada.")}>Principal</button>}
+              <button className="link" disabled={busy} onClick={() => act(async () => { await must(supabase.from("product_images").delete().eq("id", im.id).select("id").single()); await removeImage(im.path); }, "Foto borrada.")}>Borrar</button></figcaption></figure>))}</div>
+        <Field label="Agregar fotos"><input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" disabled={busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} /></Field>
+        <h2>Inventario</h2>
+        {p.variants.length === 0 && <p className="warn">Sin tallas ni stock no se puede vender.</p>}
+        <ul className="stock">{[...p.variants].sort((a, b) => a.color.localeCompare(b.color) || compareSizes(a.size, b.size)).map((v) => <StockRow key={`${v.id}-${v.stock}`} v={v} busy={busy} act={act} />)}</ul>
+        <form className="form panel" onSubmit={addVariants}>
+          <h3>Agregar tallas</h3>
+          <Field label="Tallas" hint="Separadas por comas: S, M, L. Vacío = talla única."><input name="sizes" maxLength={200} /></Field>
+          <Field label="Color" hint="Vacío = sin color."><input name="color" maxLength={40} /></Field>
+          <Field label="Muestra del color"><input name="hex" type="color" defaultValue="#15161a" /></Field>
+          <Field label="Stock de cada talla"><input name="stock" type="number" min={0} max={100000} defaultValue={0} /></Field>
+          <button className="btn" disabled={busy}>Agregar</button>
+        </form>
+      </aside>}
+    </div>
+  );
+}
+
+function StockRow({ v, busy, act }: { v: Variant; busy: boolean; act: (fn: () => Promise<unknown>, ok: string) => Promise<boolean> }) {
+  const [n, setN] = useState(String(v.stock));
+  const label = `${v.color} / ${v.size}`;
+  return (
+    <li>
+      <span>{label}</span>
+      <input type="number" min={0} max={100000} aria-label={`Stock de ${label}`} value={n} onChange={(e) => setN(e.target.value)} />
+      <button className="btn small" disabled={busy || n === "" || Number(n) === v.stock}
+        onClick={() => act(async () => { const { error } = await supabase.rpc("set_stock", { p_variant: v.id, p_expected: v.stock, p_new: Number(n) }); if (error) throw error; }, "Stock actualizado.")}>Guardar</button>
+      <button className="link" disabled={busy} onClick={() => window.confirm(`¿Borrar ${label}?`) && act(() => must(supabase.from("product_variants").delete().eq("id", v.id).select("id").single()), "Talla borrada.")}>Borrar</button>
+    </li>
+  );
+}
