@@ -9,7 +9,7 @@
 | A03 Inyección | Consultas parametrizadas; `search_path` fijo; React escapa el HTML; correos escapados; CSP sin scripts externos ni en línea | — |
 | A04 Diseño inseguro | Precio, descuento y stock en servidor; bloqueo contra sobreventa; clave de idempotencia; máximo 5 pedidos por hora y 5 pendientes por cliente | CAPTCHA |
 | A05 Configuración | Permisos explícitos; cabeceras de seguridad; imágenes sin SVG, máximo 5 MB | Site URL, SMTP y política de contraseñas en Supabase |
-| A06 Componentes | Pocas dependencias, `package-lock.json`, `npm audit` en CI | Activar Dependabot |
+| A06 Componentes | Pocas dependencias, `package-lock.json`, `npm audit` en CI, Dependabot semanal | — |
 | A07 Autenticación | Correo verificado; límites de intentos de Supabase; mensajes que no revelan cuentas; PKCE | CAPTCHA y contraseñas filtradas |
 | A08 Integridad | Webhook con HMAC-SHA256 y vencimiento de 5 minutos; avisos únicos por evento | Proteger la rama `main` |
 | A09 Registro | `audit_log` (quién, qué y cuándo, sin datos personales); estado de cada aviso en el panel | Alertas automáticas |
