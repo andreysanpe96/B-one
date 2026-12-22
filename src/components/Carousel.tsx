@@ -38,7 +38,7 @@ export function Carousel({ items, label }: { items: CatalogItem[]; label: string
   const move = (dir: 1 | -1) => {
     setManual(true);
     const el = track.current!, step = stepOf(el);
-    el.scrollBy({ left: dir * step * Math.max(1, Math.floor(el.clientWidth / step)) });
+    el.scrollBy({ left: dir * step * Math.max(1, Math.floor(el.clientWidth / step + 0.05)) });
   };
   return (
     <div className="carousel" role="group" aria-label={label}>

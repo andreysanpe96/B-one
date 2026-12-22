@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Carousel } from "../components/Carousel";
 import { Mark } from "../components/Logo";
+import { Strip, Tiles } from "../components/Strip";
 import { Empty, Failed, Loading, Picture, ProductCard } from "../components/ui";
 import { useStore } from "../lib/store";
 import { CARD, imageUrl, must, supabase } from "../lib/supabase";
@@ -10,16 +11,18 @@ import { cop, useAsync, useTitle, waLink } from "../lib/util";
 const catalog = () => supabase.from("catalog").select(CARD).eq("active", true);
 
 async function load() {
-  const [brands, categories, latest, offers] = await Promise.all([
+  const [brands, categories, latest, offers, photos] = await Promise.all([
     must(supabase.from("brands").select("*").eq("active", true).order("position").order("name")) as Promise<Brand[]>,
     must(supabase.from("categories").select("*").eq("active", true).order("position")) as Promise<Category[]>,
     must(catalog().order("created_at", { ascending: false }).limit(5)) as Promise<CatalogItem[]>,
     must(catalog().gt("discount_percent", 0).order("discount_percent", { ascending: false }).limit(12)) as Promise<CatalogItem[]>,
+    must(supabase.from("catalog").select("category_slug,image_path").eq("active", true).not("image_path", "is", null)
+      .order("created_at", { ascending: false })) as Promise<{ category_slug: string; image_path: string }[]>,
   ]);
   const products = await Promise.all(brands.map((b) => must(
     catalog().eq("brand_id", b.id)
       .order("featured", { ascending: false }).order("created_at", { ascending: false }).limit(12)) as Promise<CatalogItem[]>));
-  return { brands, categories, latest, offers, sections: brands.map((brand, i) => ({ brand, products: products[i] })) };
+  return { brands, categories, latest, offers, photos, sections: brands.map((brand, i) => ({ brand, products: products[i] })) };
 }
 
 export function Home() {
@@ -27,11 +30,18 @@ export function Home() {
   const { data, error, reload } = useAsync(load, []);
   const stocked = data?.sections.filter((s) => s.products.length > 0) ?? [];
   const upcoming = data?.sections.filter((s) => s.products.length === 0) ?? [];
-  // Portada: una foto por marca, hasta tres.
+  // Portada: una foto por marca con productos.
   const faces = stocked.flatMap(({ brand, products }) => {
     const path = products.find((p) => p.image_path)?.image_path;
-    return path ? [{ brand, path }] : [];
-  }).slice(0, 3);
+    return path ? [{ id: brand.id, name: brand.name, to: `/marca/${brand.slug}`, path }] : [];
+  });
+  // Categorías con productos; si se puede, con una foto que no esté ya en la portada.
+  const shown = new Set(faces.map((f) => f.path));
+  const categories = data?.categories.flatMap((c) => {
+    const own = data.photos.filter((p) => p.category_slug === c.slug);
+    const path = (own.find((p) => !shown.has(p.image_path)) ?? own[0])?.image_path;
+    return path ? [{ id: c.id, name: c.name, to: `/catalogo?categoria=${c.slug}`, path }] : [];
+  }) ?? [];
   return (
     <>
       {!error && data?.brands.length !== 0 && (
@@ -44,20 +54,19 @@ export function Home() {
         </nav>
       )}
       <section className={faces.length > 0 ? "hero stripes cuts" : "hero stripes"}>
-        <div>
+        <div className="intro">
           <h1 aria-label="B'ONE"><Mark /><i />ONE</h1>
           <p>Ropa, calzado y accesorios de varias marcas, con envío a toda Colombia.</p>
           <Link className="btn" to="/catalogo">Ver el catálogo</Link>
         </div>
-        {faces.length > 0 && <ul>{faces.map(({ brand, path }) => (
-          <li key={brand.id}><Link to={`/marca/${brand.slug}`}><img src={imageUrl(path)} alt="" decoding="async" /><span>{brand.name}</span></Link></li>))}</ul>}
+        {faces.length > 0 && <Strip faces={faces} />}
       </section>
       {error ? <Failed error={error} retry={reload} /> : !data ? <Loading /> : (
         <>
-          {data.categories.length > 0 && (
+          {categories.length > 0 && (
             <section className="band cats" aria-labelledby="h-categorias">
               <h2 id="h-categorias">Compra por categoría</h2>
-              <ul>{data.categories.map((c) => <li key={c.id}><Link to={`/catalogo?categoria=${c.slug}`}>{c.name}</Link></li>)}</ul>
+              <Tiles faces={categories} />
             </section>
           )}
           {data.brands.length === 0 && <Empty title="Estamos preparando la tienda"><p>Muy pronto verás aquí nuestras marcas.</p></Empty>}
