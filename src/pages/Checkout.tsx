@@ -63,7 +63,7 @@ export function Checkout() {
       </div>
       <aside className="summary">
         <h2>Tu pedido</h2>
-        <ul className="mini">{c.lines.map((l) => <li key={l.variantId}><span>{l.quantity} × {l.product?.name ?? "Producto no disponible"}<small>{l.v?.size} · {l.v?.color}</small></span><b>{l.product && cop(l.product.final_price_cop * l.quantity)}</b></li>)}</ul>
+        <ul className="mini">{c.lines.map((l) => <li key={l.variantId}><span>{l.quantity} × {l.product?.name ?? "Producto no disponible"}<small>{l.v?.size} · {l.v?.color}{l.wholesale && l.missing === 0 && " · Por mayor"}</small></span><b>{l.product && cop(l.unit * l.quantity)}</b></li>)}</ul>
         <Totals subtotal={c.subtotal} discount={c.discount} shipping={c.shipping} total={c.total} />
         <p>Todavía no pagas nada. Revisamos tu pedido y te escribimos para acordar el pago y la entrega.</p>
         <label className="check"><input type="checkbox" required /><span>Acepto los <Link to="/terminos" target="_blank">términos</Link> y el tratamiento de mis datos según la <Link to="/privacidad" target="_blank">política de privacidad</Link>.</span></label>

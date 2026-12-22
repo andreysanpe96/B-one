@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Carousel } from "../components/Carousel";
 import { Failed, Loading, Picture, Price } from "../components/ui";
+import { Quantity } from "../components/Quantity";
+import { maxUnits, unitPrice, wholesaleOf } from "../lib/pricing";
 import { useStore } from "../lib/store";
-import { must, supabase } from "../lib/supabase";
+import { CARD, must, supabase } from "../lib/supabase";
 import type { Brand, CatalogItem, Product, ProductImage, Variant } from "../lib/types";
-import { compareSizes, useAsync, useTitle } from "../lib/util";
+import { compareSizes, cop, useAsync, useTitle } from "../lib/util";
 import { NotFound } from "./NotFound";
 
 type Full = Product & { brand: Pick<Brand, "name" | "slug">; images: ProductImage[]; variants: Variant[] };
@@ -22,6 +24,7 @@ export function ProductPage() {
   }, [slug]);
   const [color, setColor] = useState("");
   const [size, setSize] = useState("");
+  const [qty, setQty] = useState(1);
   const [photo, setPhoto] = useState(0);
   const [msg, setMsg] = useState("");
   useTitle(p?.name);
@@ -29,7 +32,7 @@ export function ProductPage() {
   const variants = p?.variants.filter((v) => v.active) ?? [];
   const colors = [...new Map(variants.map((v) => [v.color, v])).values()];
   const sizes = variants.filter((v) => v.color === color).sort((a, b) => compareSizes(a.size, b.size));
-  useEffect(() => { setColor(colors[0]?.color ?? ""); setPhoto(0); setMsg(""); }, [p?.id]);
+  useEffect(() => { setColor(colors[0]?.color ?? ""); setPhoto(0); setMsg(""); setQty(1); }, [p?.id]);
   useEffect(() => { setSize(sizes.length === 1 ? sizes[0].size : ""); }, [color, p?.id]);
 
   if (error) return <Failed error={error} retry={reload} />;
@@ -38,13 +41,18 @@ export function ProductPage() {
 
   const chosen = sizes.find((v) => v.size === size);
   const inCart = cart.items.find((i) => i.variantId === chosen?.id)?.quantity ?? 0;
-  const limit = Math.min(10, chosen?.stock ?? 0);
+  const limit = Math.min(maxUnits(p), chosen?.stock ?? 0);
+  const wholesale = wholesaleOf(p);
+  // Unidades de este producto con las del carrito, de cualquier talla o color.
+  const units = qty + cart.items.reduce((n, i) => n + (p.variants.some((v) => v.id === i.variantId) ? i.quantity : 0), 0);
   const soldOut = variants.every((v) => v.stock === 0);
   const buy = () => {
     if (!chosen) return setMsg("Elige una talla.");
     if (inCart >= limit) return setMsg("Ya tienes en el carrito todas las unidades disponibles.");
-    add(chosen.id, 1);
-    setMsg("Agregado al carrito.");
+    const n = Math.min(qty, limit - inCart);
+    add(chosen.id, n);
+    setQty(1);
+    setMsg(n < qty ? `Agregamos ${n}: es lo máximo disponible en esa talla.` : n === 1 ? "Agregado al carrito." : `Agregamos ${n} unidades al carrito.`);
   };
   return (
     <>
@@ -64,6 +72,10 @@ export function ProductPage() {
         {sizes.length > 0 && <fieldset><legend>Talla{size && `: ${size}`}</legend><div className="options">{sizes.map((v) => (
           <button key={v.id} type="button" disabled={v.stock === 0} aria-pressed={v.size === size} onClick={() => { setSize(v.size); setMsg(""); }}>{v.size}</button>))}</div></fieldset>}
         {chosen && chosen.stock > 0 && chosen.stock <= 3 && <p className="last">Quedan {chosen.stock}</p>}
+        {wholesale && <div className="bulk"><strong>Al por mayor: {cop(wholesale.price)} c/u</strong>
+          <p>Desde {wholesale.min} unidades. Puedes combinar tallas y colores.{!soldOut && units >= wholesale.min && ` Con ${units} unidades ya tienes este precio.`}</p></div>}
+        {!soldOut && <div><Quantity value={qty} max={chosen ? Math.max(1, limit - inCart) : maxUnits(p)} label="Cantidad" onChange={(n) => { setQty(n); setMsg(""); }} />
+          {qty > 1 && <p className="terms">{qty} × {cop(unitPrice(p, units))} = {cop(unitPrice(p, units) * qty)}</p>}</div>}
         <button className="btn big" disabled={soldOut} onClick={buy}>{soldOut ? "Agotado" : "Agregar al carrito"}</button>
         <p role="status" className="added">{msg} {inCart > 0 && <Link to="/carrito">Ver carrito</Link>}</p>
         {p.description && <div className="desc"><h2>Descripción</h2><p>{p.description}</p></div>}
@@ -77,7 +89,7 @@ export function ProductPage() {
 
 /** Si falla la consulta no se muestra nada: es un complemento de la página. */
 function More({ id, brand }: { id: string; brand: Pick<Brand, "name" | "slug"> }) {
-  const { data } = useAsync(async () => await must(supabase.from("catalog").select("*").eq("active", true).eq("brand_slug", brand.slug).neq("id", id)
+  const { data } = useAsync(async () => await must(supabase.from("catalog").select(CARD).eq("active", true).eq("brand_slug", brand.slug).neq("id", id)
     .order("featured", { ascending: false }).order("created_at", { ascending: false }).limit(12)) as CatalogItem[], [id]);
   if (!data?.length) return null;
   return (

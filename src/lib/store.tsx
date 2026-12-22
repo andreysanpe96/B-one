@@ -22,7 +22,7 @@ function readCart(): Cart {
   try {
     const c = JSON.parse(localStorage.getItem(KEY) ?? "") as Cart;
     if (typeof c.key === "string" && Array.isArray(c.items))
-      return { key: c.key, items: c.items.filter((i) => typeof i.variantId === "string" && i.quantity >= 1 && i.quantity <= 10) };
+      return { key: c.key, items: c.items.filter((i) => typeof i.variantId === "string" && i.quantity >= 1 && i.quantity <= 500) };
   } catch { /* carrito ausente o dañado */ }
   return empty();
 }
@@ -54,7 +54,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Store>(() => {
     const change = (id: string, f: (q: number) => number) => setCart((c) => {
-      const q = Math.min(10, f(c.items.find((i) => i.variantId === id)?.quantity ?? 0));
+      const q = Math.min(500, f(c.items.find((i) => i.variantId === id)?.quantity ?? 0));
       const rest = c.items.some((i) => i.variantId === id)
         ? c.items.map((i) => (i.variantId === id ? { ...i, quantity: q } : i))
         : [...c.items, { variantId: id, quantity: q }];

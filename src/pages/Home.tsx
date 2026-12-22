@@ -3,11 +3,11 @@ import { Carousel } from "../components/Carousel";
 import { Mark } from "../components/Logo";
 import { Empty, Failed, Loading, Picture, ProductCard } from "../components/ui";
 import { useStore } from "../lib/store";
-import { imageUrl, must, supabase } from "../lib/supabase";
+import { CARD, imageUrl, must, supabase } from "../lib/supabase";
 import type { Brand, CatalogItem, Category } from "../lib/types";
 import { cop, useAsync, useTitle, waLink } from "../lib/util";
 
-const catalog = () => supabase.from("catalog").select("*").eq("active", true);
+const catalog = () => supabase.from("catalog").select(CARD).eq("active", true);
 
 async function load() {
   const [brands, categories, latest, offers] = await Promise.all([
@@ -27,6 +27,11 @@ export function Home() {
   const { data, error, reload } = useAsync(load, []);
   const stocked = data?.sections.filter((s) => s.products.length > 0) ?? [];
   const upcoming = data?.sections.filter((s) => s.products.length === 0) ?? [];
+  // Portada: una foto por marca, hasta tres.
+  const faces = stocked.flatMap(({ brand, products }) => {
+    const path = products.find((p) => p.image_path)?.image_path;
+    return path ? [{ brand, path }] : [];
+  }).slice(0, 3);
   return (
     <>
       {!error && data?.brands.length !== 0 && (
@@ -38,9 +43,14 @@ export function Home() {
           ))}
         </nav>
       )}
-      <section className="hero stripes">
-        <h1 aria-label="B'ONE"><Mark /><i />ONE</h1>
-        <div><p>Ropa, calzado y accesorios de varias marcas, con envío a toda Colombia.</p><Link className="btn" to="/catalogo">Ver el catálogo</Link></div>
+      <section className={faces.length > 0 ? "hero stripes cuts" : "hero stripes"}>
+        <div>
+          <h1 aria-label="B'ONE"><Mark /><i />ONE</h1>
+          <p>Ropa, calzado y accesorios de varias marcas, con envío a toda Colombia.</p>
+          <Link className="btn" to="/catalogo">Ver el catálogo</Link>
+        </div>
+        {faces.length > 0 && <ul>{faces.map(({ brand, path }) => (
+          <li key={brand.id}><Link to={`/marca/${brand.slug}`}><img src={imageUrl(path)} alt="" decoding="async" /><span>{brand.name}</span></Link></li>))}</ul>}
       </section>
       {error ? <Failed error={error} retry={reload} /> : !data ? <Loading /> : (
         <>

@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { errorText, imageUrl } from "../lib/supabase";
+import { wholesaleOf } from "../lib/pricing";
 import type { CatalogItem, Order, OrderStatus } from "../lib/types";
 import { cop, date, PAYABLE, STATUS } from "../lib/util";
 import { Mark } from "./Logo";
+import { QuickAdd } from "./QuickAdd";
 
 export const Loading = () => <p className="loading" role="status">Cargando…</p>;
 
@@ -39,13 +41,18 @@ export function Price({ list, final, discount }: { list: number; final: number; 
 }
 
 export function ProductCard({ p }: { p: CatalogItem }) {
+  const w = wholesaleOf(p);
   return (
-    <Link className="card" to={`/producto/${p.slug}`}>
-      <span className="frame"><Picture path={p.image_path} alt={p.name} />{p.stock === 0 && <span className="sold">Agotado</span>}</span>
-      <small>{p.brand_name}</small>
-      <strong>{p.name}</strong>
-      <Price list={p.price_cop} final={p.final_price_cop} discount={p.discount_percent} />
-    </Link>
+    <div className="card">
+      <Link to={`/producto/${p.slug}`}>
+        <span className="frame"><Picture path={p.image_path} alt={p.name} />{p.stock === 0 && <span className="sold">Agotado</span>}</span>
+        <small>{p.brand_name}</small>
+        <strong>{p.name}</strong>
+        <Price list={p.price_cop} final={p.final_price_cop} discount={p.discount_percent} />
+        {w && <small>{cop(w.price)} c/u desde {w.min} unidades</small>}
+      </Link>
+      {p.stock > 0 && <QuickAdd p={p} />}
+    </div>
   );
 }
 
@@ -63,7 +70,7 @@ export function OrderDetail({ order }: { order: Order }) {
         {order.items.map((i) => (
           <li key={i.id}>
             <Picture path={i.image_path} alt={i.product_name} />
-            <div><strong>{i.product_name}</strong><small>{i.brand_name} · {i.size} · {i.color}</small><small>{i.quantity} × {cop(i.unit_price_cop)}</small></div>
+            <div><strong>{i.product_name}</strong><small>{i.brand_name} · {i.size} · {i.color}</small><small>{i.quantity} × {cop(i.unit_price_cop)}{i.wholesale && " · Precio al por mayor"}</small></div>
             <b>{cop(i.unit_price_cop * i.quantity)}</b>
           </li>
         ))}

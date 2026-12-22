@@ -1,3 +1,4 @@
+import { GENDERS } from "../../lib/facets";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Empty, Failed, Field, Loading, Message, Picture } from "../../components/ui";
@@ -76,7 +77,11 @@ export function AdminProduct() {
     const row = {
       name, brand_id: String(f.get("brand")), category_id: String(f.get("category")), description: String(f.get("description")).trim(),
       price_cop: Number(f.get("price")), discount_percent: Number(f.get("discount")) || 0, active: f.get("active") === "on", featured: f.get("featured") === "on",
+      gender: String(f.get("gender")) || null,
+      wholesale_price_cop: Number(f.get("wholesale")) || null, wholesale_min: Number(f.get("wholesaleMin")) || null,
     };
+    if (!row.wholesale_price_cop !== !row.wholesale_min) return setMsg({ kind: "error", text: "Para vender al por mayor escribe el precio y la cantidad mínima. Si no, deja los dos vacíos." });
+    if (row.wholesale_price_cop && row.wholesale_price_cop >= Math.round(row.price_cop * (100 - row.discount_percent) / 100)) return setMsg({ kind: "error", text: "El precio al por mayor debe ser menor que el precio normal con descuento." });
     if (p) return void act(() => must(supabase.from("products").update(row).eq("id", p.id).select("id").single()), "Producto guardado.");
     setBusy(true);
     try {
@@ -123,9 +128,14 @@ export function AdminProduct() {
         <Field label="Nombre"><input name="name" required maxLength={120} defaultValue={p?.name} /></Field>
         <Field label="Marca"><select name="brand" required defaultValue={p?.brand_id ?? params.get("marca") ?? ""}><option value="" disabled>Elige</option>{data.brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
         <Field label="Categoría"><select name="category" required defaultValue={p?.category_id ?? ""}><option value="" disabled>Elige</option>{data.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+        <Field label="Género" hint="Sirve para el filtro del catálogo."><select name="gender" defaultValue={p?.gender ?? ""}><option value="">Sin definir</option>{GENDERS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
         <Field label="Descripción"><textarea name="description" rows={5} maxLength={4000} defaultValue={p?.description} /></Field>
         <Field label="Precio (COP)" hint="Sin puntos. Ejemplo: 89900"><input name="price" type="number" required min={100} max={100000000} step={1} defaultValue={p?.price_cop} /></Field>
         <Field label="Descuento (%)"><input name="discount" type="number" min={0} max={90} step={1} defaultValue={p?.discount_percent ?? 0} /></Field>
+        <fieldset className="form pair"><legend>Ventas al por mayor (opcional)</legend>
+          <Field label="Precio por unidad (COP)"><input name="wholesale" type="number" min={100} max={100000000} step={1} defaultValue={p?.wholesale_price_cop ?? ""} /></Field>
+          <Field label="Desde cuántas unidades" hint="Suma todas las tallas y colores."><input name="wholesaleMin" type="number" min={2} max={500} step={1} defaultValue={p?.wholesale_min ?? ""} /></Field>
+        </fieldset>
         <label className="check"><input name="active" type="checkbox" defaultChecked={p?.active ?? false} /><span>Visible en la tienda</span></label>
         <label className="check"><input name="featured" type="checkbox" defaultChecked={p?.featured ?? false} /><span>Mostrar primero en la sección de su marca</span></label>
         <button className="btn" disabled={busy}>{busy ? "Guardando…" : p ? "Guardar producto" : "Crear producto"}</button>

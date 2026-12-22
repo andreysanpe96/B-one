@@ -9,6 +9,9 @@ export const supabase = createClient(SUPABASE_URL, import.meta.env.VITE_SUPABASE
 export const imageUrl = (path: string) =>
   `${SUPABASE_URL}/storage/v1/object/public/catalogo/${path.split("/").map(encodeURIComponent).join("/")}`;
 
+/** Columnas que necesita una tarjeta de producto, con sus tallas y colores. */
+export const CARD = "*, variants:product_variants(id,size,color,color_hex,stock,active)";
+
 /** Devuelve los datos o lanza el error de Supabase. */
 export async function must<T>(q: PromiseLike<{ data: T; error: unknown }>): Promise<NonNullable<T>> {
   const { data, error } = await q;

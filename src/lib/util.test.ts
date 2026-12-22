@@ -17,3 +17,7 @@ test("ordena tallas", () => {
   expect(["40", "9", "38"].sort(compareSizes)).toEqual(["9", "38", "40"]);
 });
 test("enlace de WhatsApp codificado", () => expect(waLink("+57 300", "a&b")).toBe("https://wa.me/57300?text=a%26b"));
+
+test("ordena tallas mezcladas: letras, números y talla única", () => {
+  expect(["40", "L", "Única", "XS", "38.5", "M", "38"].sort(compareSizes)).toEqual(["XS", "M", "L", "38", "38.5", "40", "Única"]);
+});

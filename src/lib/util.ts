@@ -25,6 +25,7 @@ const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "XXXL", "3XL
 export function compareSizes(a: string, b: string) {
   const [i, j] = [SIZE_ORDER.indexOf(a.toUpperCase()), SIZE_ORDER.indexOf(b.toUpperCase())];
   if (i >= 0 && j >= 0) return i - j;
+  if (i >= 0 || j >= 0) return i >= 0 ? -1 : 1; // primero letras, luego números y el resto
   return a.localeCompare(b, "es", { numeric: true });
 }
 

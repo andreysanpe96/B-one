@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Empty, Failed, Loading, Picture, Totals } from "../components/ui";
+import { Quantity } from "../components/Quantity";
 import { useCartLines } from "../lib/cartLines";
 import { useStore } from "../lib/store";
 import { cop, useTitle } from "../lib/util";
@@ -21,15 +22,13 @@ export function Cart() {
             <div>
               {l.product ? <Link to={`/producto/${l.product.slug}`}><strong>{l.product.name}</strong></Link> : <strong>Producto no disponible</strong>}
               {l.product && <small>{l.product.brand?.name} · {l.v?.size} · {l.v?.color}</small>}
-              {l.product && !l.ok && <small className="warn">{l.v?.stock ? `Solo quedan ${l.v.stock}` : "Agotado"}</small>}
-              <span className="qty">
-                <button aria-label="Quitar una unidad" onClick={() => setQuantity(l.variantId, l.quantity - 1)}>−</button>
-                <span aria-live="polite">{l.quantity}</span>
-                <button aria-label="Agregar una unidad" disabled={l.quantity >= Math.min(10, l.v?.stock ?? 0)} onClick={() => setQuantity(l.variantId, l.quantity + 1)}>+</button>
-                <button className="link" onClick={() => setQuantity(l.variantId, 0)}>Eliminar</button>
-              </span>
+              {l.product && !l.ok && <small className="warn">{!l.v?.stock ? "Agotado" : l.v.stock < l.quantity ? `Solo quedan ${l.v.stock}` : `Máximo ${l.max} por talla`}</small>}
+              {l.wholesale && (l.missing > 0
+                ? <small>Agrega {l.missing} {l.missing === 1 ? "unidad" : "unidades"} más de este producto y cada una queda en {cop(l.wholesale.price)}</small>
+                : <small className="deal">Precio al por mayor: {cop(l.unit)} c/u</small>)}
+              <Quantity value={l.quantity} max={l.max} label={`Cantidad de ${l.product?.name ?? "producto"}`} onChange={(n) => setQuantity(l.variantId, n)} onRemove={() => setQuantity(l.variantId, 0)} />
             </div>
-            <b>{l.product && cop(l.product.final_price_cop * l.quantity)}</b>
+            <b>{l.product && cop(l.unit * l.quantity)}</b>
           </li>))}</ul>
       </div>
       <aside className="summary">
