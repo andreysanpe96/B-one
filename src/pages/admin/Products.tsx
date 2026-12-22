@@ -45,7 +45,9 @@ export function AdminProduct() {
   const isNew = id === "nuevo";
   const go = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [round, setRound] = useState(0); // reinicia tallas y color después de agregar
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [sizeError, setSizeError] = useState("");
   const { data, error, reload } = useAsync(async () => {
     const [brands, categories, product] = await Promise.all([
       loadBrands(),
@@ -97,10 +99,12 @@ export function AdminProduct() {
     e.preventDefault();
     const form = e.currentTarget;
     const f = new FormData(form);
-    const sizes = [...new Set((String(f.get("sizes")).trim() || "Única").split(",").map((s) => s.trim()).filter(Boolean))];
+    const sizes = [...new Set(`${f.get("sizes")},${f.get("moreSizes") ?? ""}`.split(",").map((s) => s.trim()).filter(Boolean))];
+    setSizeError(sizes.length ? "" : "Marca al menos una talla.");
+    if (sizes.length === 0) return;
     const color = String(f.get("color")).trim() || "Único";
-    const rows = sizes.map((size) => ({ product_id: p!.id, size, color, color_hex: color === "Único" ? null : String(f.get("hex")), stock: Number(f.get("stock")) || 0 }));
-    if (await act(() => must(supabase.from("product_variants").insert(rows).select("id")), "Tallas agregadas.")) form.reset();
+    const rows = sizes.map((size) => ({ product_id: p!.id, size, color, color_hex: color === "Único" ? null : String(f.get("hex")) || null, stock: Number(f.get("stock")) || 0 }));
+    if (await act(() => must(supabase.from("product_variants").insert(rows).select("id")), "Tallas agregadas.")) { form.reset(); setRound((n) => n + 1); }
   };
   const remove = async () => {
     if (!window.confirm(`¿Borrar ${p!.name}? No se puede deshacer. Los pedidos anteriores conservan su información.`)) return;
@@ -139,14 +143,75 @@ export function AdminProduct() {
         <ul className="stock">{[...p.variants].sort((a, b) => a.color.localeCompare(b.color) || compareSizes(a.size, b.size)).map((v) => <StockRow key={`${v.id}-${v.stock}`} v={v} busy={busy} act={act} />)}</ul>
         <form className="form panel" onSubmit={addVariants}>
           <h3>Agregar tallas</h3>
-          <Field label="Tallas" hint="Separadas por comas: S, M, L. Vacío = talla única."><input name="sizes" maxLength={200} /></Field>
-          <Field label="Color" hint="Vacío = sin color."><input name="color" maxLength={40} /></Field>
-          <Field label="Muestra del color"><input name="hex" type="color" defaultValue="#15161a" /></Field>
+          <SizeField key={`${round}-${p.category_id}`} category={data.categories.find((c) => c.id === p.category_id)?.slug} error={sizeError} />
+          <ColorField key={round} used={p.variants} />
           <Field label="Stock de cada talla"><input name="stock" type="number" min={0} max={100000} defaultValue={0} /></Field>
           <button className="btn" disabled={busy}>Agregar</button>
         </form>
       </aside>}
     </div>
+  );
+}
+
+const ONE_SIZE = "Única";
+const SIZES: Record<string, string[]> = {
+  Ropa: ["XS", "S", "M", "L", "XL", "XXL"],
+  Zapatos: ["34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"],
+  Jeans: ["26", "28", "30", "32", "34", "36", "38", "40", "42"],
+  [ONE_SIZE]: [ONE_SIZE],
+};
+/** Tipo que se abre según la categoría del producto; las demás abren Ropa. */
+const SIZE_KIND: Record<string, string> = { zapatos: "Zapatos", chanclas: "Zapatos", jeans: "Jeans", gorras: ONE_SIZE, relojes: ONE_SIZE, perfumes: ONE_SIZE, medias: ONE_SIZE };
+
+function SizeField({ category = "", error }: { category?: string; error: string }) {
+  const [kind, setKind] = useState(SIZE_KIND[category] ?? "Ropa");
+  const [picked, setPicked] = useState<string[]>([]);
+  const single = kind === ONE_SIZE;
+  return (
+    <>
+      <Field label="Tipo de talla"><select value={kind} onChange={(e) => { setKind(e.target.value); setPicked([]); }}>
+        {Object.keys(SIZES).map((k) => <option key={k} value={k}>{k === ONE_SIZE ? "Talla única" : k}</option>)}</select></Field>
+      <input type="hidden" name="sizes" value={single ? ONE_SIZE : picked.join(",")} />
+      {!single && <>
+        <fieldset><legend>Tallas</legend><div className="options">{SIZES[kind].map((t) => (
+          <button key={t} type="button" aria-pressed={picked.includes(t)}
+            onClick={() => setPicked((l) => l.includes(t) ? l.filter((x) => x !== t) : [...l, t])}>{t}</button>))}</div></fieldset>
+        <Field label="Otras tallas (opcional)" hint="Separadas por comas. Medias tallas con punto: 38.5"><input name="moreSizes" maxLength={200} /></Field>
+      </>}
+      {error && <p className="warn" role="alert">{error}</p>}
+    </>
+  );
+}
+
+const COLORS: [name: string, hex: string][] = [
+  ["Negro", "#171718"], ["Blanco", "#ffffff"], ["Gris", "#8e8e93"], ["Gris oscuro", "#48484a"], ["Beige", "#d9c7a7"], ["Crema", "#f3ead7"],
+  ["Café", "#6b4430"], ["Azul", "#1f5fbf"], ["Azul oscuro", "#1b2a4a"], ["Azul claro", "#9cc3e6"], ["Verde", "#2e7d4f"], ["Verde oliva", "#6b6b3a"],
+  ["Rojo", "#c62828"], ["Vinotinto", "#6d1a2d"], ["Rosado", "#f2a7bd"], ["Morado", "#6a3d9a"], ["Amarillo", "#f5c518"], ["Mostaza", "#c9952b"],
+  ["Naranja", "#ef7d22"], ["Dorado", "#c5a253"], ["Plateado", "#c0c0c5"], ["Multicolor", ""],
+];
+const OTHER = "otro";
+
+/** Lista de colores con su muestra. Los que el producto ya usa conservan su nombre y su muestra. */
+function ColorField({ used }: { used: Variant[] }) {
+  const [pick, setPick] = useState("");
+  const options = new Map(COLORS);
+  for (const v of used) if (v.color !== "Único") options.set(v.color, v.color_hex ?? "");
+  const hex = options.get(pick) ?? "";
+  return (
+    <>
+      <Field label="Color"><span className="colorpick">
+        <select name={pick === OTHER ? undefined : "color"} value={pick} onChange={(e) => setPick(e.target.value)}>
+          <option value="">Sin color</option>
+          {[...options.keys()].map((c) => <option key={c}>{c}</option>)}
+          <option value={OTHER}>Otro color…</option>
+        </select>
+        {hex && <svg viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" fill={hex} /></svg>}
+      </span></Field>
+      {pick === OTHER ? <>
+        <Field label="Nombre del color"><input name="color" required maxLength={40} autoFocus /></Field>
+        <Field label="Muestra del color"><input name="hex" type="color" defaultValue="#171718" /></Field>
+      </> : <input name="hex" type="hidden" value={hex} />}
+    </>
   );
 }
 

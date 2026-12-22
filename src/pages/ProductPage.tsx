@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { Carousel } from "../components/Carousel";
 import { Failed, Loading, Picture, Price } from "../components/ui";
 import { useStore } from "../lib/store";
-import { supabase } from "../lib/supabase";
-import type { Brand, Product, ProductImage, Variant } from "../lib/types";
+import { must, supabase } from "../lib/supabase";
+import type { Brand, CatalogItem, Product, ProductImage, Variant } from "../lib/types";
 import { compareSizes, useAsync, useTitle } from "../lib/util";
 import { NotFound } from "./NotFound";
 
@@ -46,6 +47,7 @@ export function ProductPage() {
     setMsg("Agregado al carrito.");
   };
   return (
+    <>
     <div className="page product">
       <div className="gallery">
         <Picture path={p.images[photo]?.path} alt={p.name} className="main" />
@@ -53,8 +55,7 @@ export function ProductPage() {
           <button key={im.id} aria-label={`Foto ${i + 1}`} aria-pressed={i === photo} onClick={() => setPhoto(i)}><Picture path={im.path} alt="" /></button>))}</div>}
       </div>
       <div className="info">
-        <Link to={`/marca/${p.brand.slug}`}>{p.brand.name}</Link>
-        <h1>{p.name}</h1>
+        <div><Link to={`/marca/${p.brand.slug}`}>{p.brand.name}</Link><h1>{p.name}</h1></div>
         <Price list={p.price_cop} final={p.final_price_cop} discount={p.discount_percent} />
         {colors.length > 0 && !(colors.length === 1 && color === "Único") && (
           <fieldset><legend>Color: {color}</legend><div className="options">{colors.map((c) => (
@@ -65,8 +66,24 @@ export function ProductPage() {
         {chosen && chosen.stock > 0 && chosen.stock <= 3 && <p className="last">Quedan {chosen.stock}</p>}
         <button className="btn big" disabled={soldOut} onClick={buy}>{soldOut ? "Agotado" : "Agregar al carrito"}</button>
         <p role="status" className="added">{msg} {inCart > 0 && <Link to="/carrito">Ver carrito</Link>}</p>
-        {p.description && <p className="desc">{p.description}</p>}
+        {p.description && <div className="desc"><h2>Descripción</h2><p>{p.description}</p></div>}
+        <p className="terms">No pagas ahora. Revisamos tu pedido y te escribimos para acordar el pago y la entrega. <Link to="/terminos">Cambios y garantía</Link></p>
       </div>
     </div>
+    <More key={p.id} id={p.id} brand={p.brand} />
+    </>
+  );
+}
+
+/** Si falla la consulta no se muestra nada: es un complemento de la página. */
+function More({ id, brand }: { id: string; brand: Pick<Brand, "name" | "slug"> }) {
+  const { data } = useAsync(async () => await must(supabase.from("catalog").select("*").eq("active", true).eq("brand_slug", brand.slug).neq("id", id)
+    .order("featured", { ascending: false }).order("created_at", { ascending: false }).limit(12)) as CatalogItem[], [id]);
+  if (!data?.length) return null;
+  return (
+    <section className="band fog" aria-labelledby="h-mas">
+      <div className="bandhead"><h2 id="h-mas">Más de {brand.name}</h2><Link to={`/marca/${brand.slug}`}>Ver toda la marca</Link></div>
+      <Carousel items={data} label={`Más de ${brand.name}`} />
+    </section>
   );
 }

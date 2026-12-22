@@ -3,9 +3,21 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { Failed, Loading, Message, OrderDetail, PaidPill, StatusPill } from "../components/ui";
 import { fetchOrder } from "../lib/orders";
 import { useStore } from "../lib/store";
+import type { OrderStatus } from "../lib/types";
 import { errorText, supabase } from "../lib/supabase";
-import { cop, useAsync, useTitle, waLink } from "../lib/util";
+import { cop, STATUS, useAsync, useTitle, waLink } from "../lib/util";
 import { NotFound } from "./NotFound";
+
+const STEPS: OrderStatus[] = ["pendiente", "aprobado", "preparando", "enviado", "entregado"];
+
+/** Avance del pedido. No aplica a pedidos rechazados o cancelados. */
+function Track({ status }: { status: OrderStatus }) {
+  const at = STEPS.indexOf(status);
+  return at < 0 ? null : (
+    <ol className="track" aria-label="Avance del pedido">{STEPS.map((s, i) => (
+      <li key={s} className={i <= at ? "done" : undefined} aria-current={i === at ? "step" : undefined}>{STATUS[s]}</li>))}</ol>
+  );
+}
 
 export function OrderPage() {
   const { id = "" } = useParams();
@@ -30,7 +42,8 @@ export function OrderPage() {
     <div className="page narrow">
       {params.get("nuevo") && o.status === "pendiente" && <Message kind="ok">Recibimos tu pedido. Lo revisaremos y te avisaremos cuando esté aprobado.</Message>}
       <h1>Pedido #{o.number}</h1>
-      <StatusPill s={o.status} /> <PaidPill o={o} />
+      <p className="pills"><StatusPill s={o.status} /> <PaidPill o={o} /></p>
+      <Track status={o.status} />
       <Message>{msg}</Message>
       <div className="actions">
         {settings?.whatsapp_number && <a className="btn" href={waLink(settings.whatsapp_number, text)} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>}

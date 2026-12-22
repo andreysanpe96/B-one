@@ -8,7 +8,7 @@ export function Cart() {
   useTitle("Carrito");
   const { setQuantity, cart } = useStore();
   const c = useCartLines();
-  if (cart.items.length === 0) return <Empty title="Tu carrito está vacío"><Link className="btn" to="/catalogo">Ver el catálogo</Link></Empty>;
+  if (cart.items.length === 0) return <Empty title="Tu carrito está vacío"><p>Lo que agregues se guarda en este navegador.</p><Link className="btn" to="/catalogo">Ver el catálogo</Link></Empty>;
   if (c.error) return <Failed error={c.error} retry={c.reload} />;
   if (!c.ready) return <Loading />;
   return (
@@ -33,8 +33,10 @@ export function Cart() {
           </li>))}</ul>
       </div>
       <aside className="summary">
+        <h2>Resumen</h2>
         <Totals subtotal={c.subtotal} discount={c.discount} shipping={c.shipping} total={c.total} />
         {c.valid ? <Link className="btn big" to="/checkout">Continuar con el pedido</Link> : <p className="warn">Ajusta los productos marcados para continuar.</p>}
+        <p className="terms">No pagas ahora. Primero revisamos tu pedido.</p>
       </aside>
     </div>
   );

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { errorText, imageUrl } from "../lib/supabase";
 import type { CatalogItem, Order, OrderStatus } from "../lib/types";
 import { cop, date, PAYABLE, STATUS } from "../lib/util";
+import { Mark } from "./Logo";
 
 export const Loading = () => <p className="loading" role="status">Cargando…</p>;
 
@@ -25,7 +26,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 export function Picture({ path, alt, className = "" }: { path: string | null | undefined; alt: string; className?: string }) {
   return path
     ? <img className={`pic ${className}`} src={imageUrl(path)} alt={alt} loading="lazy" decoding="async" />
-    : <span className={`pic none ${className}`} role="img" aria-label={`${alt}: sin foto`}>B<i />ONE</span>;
+    : <span className={`pic none ${className}`} role="img" aria-label={`${alt}: sin foto`}><Mark /></span>;
 }
 
 export function Price({ list, final, discount }: { list: number; final: number; discount: number }) {

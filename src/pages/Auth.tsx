@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Mark } from "../components/Logo";
 import { Field, Loading, Message } from "../components/ui";
 import { useStore } from "../lib/store";
 import { errorText, supabase } from "../lib/supabase";
@@ -20,11 +21,14 @@ function AuthForm({ title, submit, button, children, footer, msg }: {
     try { await submit(f); } finally { setBusy(false); }
   };
   return (
+    <div className="access">
+    <div className="stripes" aria-hidden="true"><Mark /></div>
     <div className="page auth">
       <h1>{title}</h1>
       {msg && <Message kind={msg.kind}>{msg.text}</Message>}
       <form className="form" onSubmit={onSubmit}>{children}<button className="btn big" disabled={busy}>{busy ? "Un momento…" : button}</button></form>
       {footer}
+    </div>
     </div>
   );
 }

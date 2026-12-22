@@ -57,7 +57,7 @@ function BrandForm({ brand, close }: { brand: Partial<Brand>; close: (saved?: bo
       <Field label="Nombre"><input name="name" required maxLength={60} defaultValue={brand.name} /></Field>
       <Field label="Descripción"><textarea name="description" maxLength={500} rows={2} defaultValue={brand.description} /></Field>
       {brand.logo_path && <Picture path={brand.logo_path} alt="Logo actual" className="brandlogo" />}
-      <Field label={brand.logo_path ? "Cambiar logo" : "Logo"} hint="JPG, PNG o WebP. Mejor con fondo transparente."><input name="logo" type="file" accept="image/jpeg,image/png,image/webp,image/avif" /></Field>
+      <Field label={brand.logo_path ? "Cambiar logo" : "Logo"} hint="JPG, PNG o WebP. Mejor oscuro, con fondo transparente o blanco y sin márgenes. En la portada sale en gris."><input name="logo" type="file" accept="image/jpeg,image/png,image/webp,image/avif" /></Field>
       <Field label="Orden en la página" hint="Los números menores aparecen primero."><input name="position" type="number" min={0} max={999} defaultValue={brand.position} /></Field>
       <label className="check"><input name="active" type="checkbox" defaultChecked={brand.active} /><span>Visible en la tienda</span></label>
       <div className="actions"><button className="btn" disabled={busy}>{busy ? "Guardando…" : "Guardar marca"}</button><button type="button" className="btn ghost" onClick={() => close()}>Cancelar</button></div>

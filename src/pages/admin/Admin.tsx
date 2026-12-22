@@ -1,5 +1,5 @@
 import { NavLink, Route, Routes, Navigate, Link } from "react-router-dom";
-import { Logo } from "../../components/Layout";
+import { Logo } from "../../components/Logo";
 import { Loading } from "../../components/ui";
 import { useStore } from "../../lib/store";
 import { supabase } from "../../lib/supabase";

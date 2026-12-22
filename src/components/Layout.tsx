@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useStore } from "../lib/store";
-
-export const Logo = () => <span className="logo" aria-label="B'ONE">B<i />ONE</span>;
+import { Logo } from "./Logo";
 
 export function Layout() {
   const { count, session, hasAdminRole, settings } = useStore();
@@ -25,9 +24,10 @@ export function Layout() {
         </nav>
       </header>
       <main id="contenido"><Outlet /></main>
-      <footer>
+      <footer className="foot">
         <Logo />
         <p>Envíos a toda Colombia.{settings?.contact_email && <><br /><a href={`mailto:${settings.contact_email}`}>{settings.contact_email}</a></>}</p>
+        <nav aria-label="Tienda"><Link to="/catalogo">Catálogo</Link><Link to={session ? "/cuenta" : "/ingresar"}>{session ? "Mis pedidos" : "Ingresar"}</Link></nav>
         <nav aria-label="Legal"><Link to="/terminos">Términos y cambios</Link><Link to="/privacidad">Privacidad</Link></nav>
       </footer>
     </>

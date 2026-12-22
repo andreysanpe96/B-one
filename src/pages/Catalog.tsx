@@ -1,4 +1,4 @@
-import { useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Empty, Failed, Loading, Picture, ProductCard } from "../components/ui";
 import { must, supabase } from "../lib/supabase";
 import type { Brand, CatalogItem, Category } from "../lib/types";
@@ -51,6 +51,7 @@ export function Catalog() {
   const select = (k: string, label: string, value: string, options: [string, string][]) => (
     <label><span>{label}</span><select value={value} onChange={(e) => set(k, e.target.value)}>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
   );
+  const filtered = !!(q || category || size || (!brandParam && brand));
   const pages = Math.ceil((list.data?.count ?? 0) / PAGE);
 
   return (
@@ -58,6 +59,7 @@ export function Catalog() {
       <div className="pagehead">
         {current?.logo_path && <Picture path={current.logo_path} alt="" className="brandlogo" />}
         <div><h1>{title}</h1>{current?.description && <p>{current.description}</p>}</div>
+        {list.data && list.data.count > 0 && <p className="muted" role="status">{list.data.count} {list.data.count === 1 ? "producto" : "productos"}</p>}
       </div>
       {meta.data && (
         <div className="filters">
@@ -65,12 +67,14 @@ export function Catalog() {
           {!brandParam && select("marca", "Marca", brand, [["", "Todas"], ...meta.data.brands.map((b): [string, string] => [b.slug, b.name])])}
           {select("talla", "Talla", size, [["", "Todas"], ...meta.data.sizes.map((s): [string, string] => [s, s])])}
           {select("orden", "Orden", sortKey, Object.entries(SORT).map(([k, s]): [string, string] => [k, s.label]))}
+          {filtered && <button className="link" onClick={() => setParams({})}>Quitar filtros</button>}
         </div>
       )}
       {list.error ? <Failed error={list.error} retry={list.reload} /> : !list.data ? <Loading /> : list.data.items.length === 0
-        ? <Empty title="No hay productos con estos filtros"><button className="btn" onClick={() => setParams({})}>Quitar filtros</button></Empty>
+        ? filtered
+          ? <Empty title="No hay productos con estos filtros"><p>Prueba con otra talla o categoría.</p><button className="btn" onClick={() => setParams({})}>Quitar filtros</button></Empty>
+          : <Empty title={current ? `Aún no hay productos de ${current.name}` : "Aún no hay productos en el catálogo"}><p>Los estamos preparando. Vuelve pronto.</p>{current && <Link className="btn" to="/catalogo">Ver el catálogo</Link>}</Empty>
         : <>
-            <p className="muted" role="status">{list.data.count} {list.data.count === 1 ? "producto" : "productos"}</p>
             <div className="grid wide">{list.data.items.map((p) => <ProductCard key={p.id} p={p} />)}</div>
             {pages > 1 && <nav className="pager" aria-label="Páginas">
               <button className="btn small" disabled={page <= 1} onClick={() => set("pagina", String(page - 1))}>Anterior</button>
