@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Carousel } from "../components/Carousel";
 import { Mark } from "../components/Logo";
 import { Strip, Tiles } from "../components/Strip";
-import { Empty, Failed, Loading, Picture, ProductCard } from "../components/ui";
+import { Empty, Failed, Loading, ProductCard } from "../components/ui";
 import { useStore } from "../lib/store";
 import { CARD, imageUrl, must, supabase } from "../lib/supabase";
 import type { Brand, CatalogItem, Category } from "../lib/types";
@@ -20,8 +20,8 @@ async function load() {
       .order("created_at", { ascending: false })) as Promise<{ category_slug: string; image_path: string }[]>,
   ]);
   const products = await Promise.all(brands.map((b) => must(
-    catalog().eq("brand_id", b.id)
-      .order("featured", { ascending: false }).order("created_at", { ascending: false }).limit(12)) as Promise<CatalogItem[]>));
+    supabase.from("catalog").select("image_path").eq("active", true).eq("brand_id", b.id)
+      .order("featured", { ascending: false }).order("created_at", { ascending: false }).limit(12)) as Promise<{ image_path: string | null }[]>));
   return { brands, categories, latest, offers, photos, sections: brands.map((brand, i) => ({ brand, products: products[i] })) };
 }
 
@@ -82,17 +82,6 @@ export function Home() {
               <Carousel items={data.offers} label="Productos con descuento" />
             </section>
           )}
-          {stocked.map(({ brand, products }) => (
-            <section className="band brand" key={brand.id} aria-labelledby={`m-${brand.slug}`}>
-              <div className="brandhead">
-                {brand.logo_path && <Picture path={brand.logo_path} alt="" className="brandlogo" />}
-                <h2 id={`m-${brand.slug}`}>{brand.name}</h2>
-                {brand.description && <p>{brand.description}</p>}
-                <Link to={`/marca/${brand.slug}`}>Ver todo {brand.name}</Link>
-              </div>
-              <Carousel items={products} label={`Productos de ${brand.name}`} />
-            </section>
-          ))}
           {upcoming.length > 0 && (
             <section className="band soon" aria-labelledby="h-pronto">
               <h2 id="h-pronto">Marcas que llegan pronto</h2>

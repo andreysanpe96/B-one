@@ -85,12 +85,10 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 
 /* Secciones de la portada */
 .band { padding: clamp(40px, 6vw, 80px) var(--pad); }
-.band > h2, .bandhead h2, .brandhead h2, .faq h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 800; line-height: 1.1; letter-spacing: -.01em; }
+.band > h2, .bandhead h2, .faq h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 800; line-height: 1.1; letter-spacing: -.01em; }
 .band.fog { background: var(--fog); } .fog .pic { background: #e7e7e9; }
 .bandhead { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; margin-bottom: 28px; }
 .cats { display: grid; gap: 20px; }
-.brand { display: grid; gap: 28px; } .brand + .brand { padding-top: 0; }
-.brandhead { display: grid; gap: 10px; align-content: start; justify-items: start; } .brandhead h2 { overflow-wrap: anywhere; }
 .soon { display: grid; gap: 20px; } .soon ul { display: grid; gap: 16px 48px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 .soon b { display: block; font-size: 1.125rem; } .soon span { color: var(--soft); }
 .how { display: grid; gap: 36px; } .how > h2 { max-width: 16ch; font-size: clamp(2rem, 4.6vw, 3.5rem); }
@@ -98,7 +96,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .faq { display: grid; gap: 24px; } .faq > div { display: grid; gap: 12px; align-content: start; }
 details { border-bottom: 1px solid var(--line); } summary { cursor: pointer; padding: 14px 0; font-size: 1.125rem; font-weight: 650; } details p { padding: 0 0 18px; max-width: 60ch; }
 @media (min-width: 900px) {
-  .brand { grid-template-columns: 240px 1fr; gap: 40px; } .brandhead { position: sticky; top: calc(24px + var(--head, 0px)); }
+
   .how { grid-template-columns: 1fr 1fr; gap: 56px; } .faq { grid-template-columns: 1fr 1.4fr; gap: 56px; }
 }
 .pic.brandlogo { width: 120px; height: 72px; object-fit: contain; object-position: left; background: none; }
