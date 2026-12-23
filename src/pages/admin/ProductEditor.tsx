@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Modal } from "../../components/Modal";
 import { Swatch } from "../../components/Swatch";
@@ -48,6 +48,14 @@ export function AdminProduct() {
 /** `tone` es el bloque de color al que pertenece; vacío = todos los colores. */
 type Photo = { key: string; path?: string; file?: File; url: string; tone: string };
 const MAX_PHOTOS = 24;
+
+/** El lector termina con Enter: en vez de guardar el producto, pasa a la siguiente casilla. */
+function nextCode(e: KeyboardEvent<HTMLInputElement>) {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  const all = [...e.currentTarget.form!.querySelectorAll<HTMLInputElement>(".codes[open] input")];
+  all[all.indexOf(e.currentTarget) + 1]?.focus();
+}
 
 function Label({ text, required, children }: { text: string; required?: boolean; children: ReactNode }) {
   return <label className="field"><span className={required ? "req" : undefined}>{text}</span>{children}</label>;
@@ -221,6 +229,13 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
                     value={cell?.stock ?? ""} onChange={(e) => { const stock = e.target.value.replace(/\D/g, "").slice(0, 6); patch(t.key, (x) => ({ ...x, cells: { ...x.cells, [s]: { ...x.cells[s], stock } } })); }} />
                 </li>);
             })}</ul>
+            {Object.keys(t.cells).length > 0 && (
+              <details className="codes"><summary>Códigos de barras ({Object.values(t.cells).filter((c) => c.barcode?.trim()).length} de {Object.keys(t.cells).length})</summary>
+                <small>Toca una casilla y escanea: el lector pasa solo a la siguiente.</small>
+                {sizesFor(kind, extra, t).filter((s) => t.cells[s]).map((s) => (
+                  <label key={s}><span>{s}</span><input value={t.cells[s].barcode ?? ""} maxLength={60} autoComplete="off" autoCapitalize="off" spellCheck={false} aria-label={`Código de barras de talla ${s}${t.color ? `, ${t.color}` : ""}`}
+                    onChange={(e) => patch(t.key, (x) => ({ ...x, cells: { ...x.cells, [s]: { ...x.cells[s], barcode: e.target.value } } }))} onKeyDown={nextCode} /></label>))}
+              </details>)}
           </div>))}
         <button type="button" className="btn ghost small" onClick={() => setTones((l) => [...l, newTone()])}>Agregar otro color</button>
       </section>

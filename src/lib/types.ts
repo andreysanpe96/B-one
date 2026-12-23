@@ -10,7 +10,7 @@ export type CatalogItem = {
   category_name: string; category_slug: string; image_path: string | null; sizes: string[]; stock: number; gender: string | null;
   wholesale_price_cop: number | null; wholesale_min: number | null; reference: string | null;
 };
-export type Variant = { id: string; product_id: string; size: string; color: string; color_hex: string | null; color_ref: string | null; stock: number; active: boolean };
+export type Variant = { id: string; product_id: string; size: string; color: string; color_hex: string | null; color_ref: string | null; barcode: string | null; stock: number; active: boolean };
 /** Sin color, la foto sirve para todos los colores. */
 export type ProductImage = { id: string; path: string; position: number; color: string | null };
 export type Product = {

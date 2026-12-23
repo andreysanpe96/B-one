@@ -11,6 +11,7 @@ import { MfaGate } from "./Mfa";
 import { AdminOrder, AdminOrders } from "./Orders";
 import { AdminProduct } from "./ProductEditor";
 import { AdminProducts } from "./Products";
+import { AdminScan } from "./Scan";
 import { AdminSettings } from "./Settings";
 
 /** Estas comprobaciones son solo de interfaz. La base de datos exige rol admin + segundo factor en cada operación. */
@@ -28,6 +29,7 @@ export default function Admin() {
           <NavLink to="/admin" end>Portada</NavLink>
           <NavLink to="/admin/pedidos">Pedidos</NavLink>
           <NavLink to="/admin/productos">Productos</NavLink>
+          <NavLink to="/admin/escanear">Escanear</NavLink>
           <NavLink to="/admin/marcas">Marcas</NavLink>
           <NavLink to="/admin/categorias">Categorías</NavLink>
           <NavLink to="/admin/ajustes">Ajustes</NavLink>
@@ -41,6 +43,7 @@ export default function Admin() {
           <Route path="pedidos/:id" element={<AdminOrder />} />
           <Route path="productos" element={<AdminProducts />} />
           <Route path="productos/:id" element={<AdminProduct />} />
+          <Route path="escanear" element={<AdminScan />} />
           <Route path="marcas" element={<AdminBrands />} />
           <Route path="categorias" element={<AdminCategories />} />
           <Route path="ajustes" element={<AdminSettings />} />

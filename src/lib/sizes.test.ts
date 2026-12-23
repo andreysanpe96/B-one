@@ -2,15 +2,15 @@ import { expect, test } from "vitest";
 import { checkTones, finalRef, kindFor, newTone, SHOES, SIZES, sizesFor, tonesOf, usSize, variantRows } from "./sizes";
 import type { Variant } from "./types";
 
-const v = (id: string, size: string, color: string, stock = 1): Variant => ({ id, product_id: "p", size, color, color_hex: "#000000", color_ref: null, stock, active: true });
+const v = (id: string, size: string, color: string, stock = 1): Variant => ({ id, product_id: "p", size, color, color_hex: "#000000", color_ref: null, barcode: null, stock, active: true });
 
 test("agrupa las tallas guardadas por color y las devuelve con su id", () => {
   const tones = tonesOf([v("1", "L", "Negro", 4), v("2", "S", "Negro"), v("3", "M", "Rojo")]);
   expect(tones.map((t) => [t.color, Object.keys(t.cells)])).toEqual([["Negro", ["S", "L"]], ["Rojo", ["M"]]]);
-  expect(variantRows(tones)[1]).toEqual({ id: "1", expected: 4, size: "L", color: "Negro", color_hex: "#000000", color_ref: "", stock: 4 });
+  expect(variantRows(tones)[1]).toEqual({ id: "1", expected: 4, size: "L", color: "Negro", color_hex: "#000000", color_ref: "", barcode: "", stock: 4 });
 });
 test("sin color se guarda como Único y sin muestra", () => {
-  expect(variantRows([{ ...newTone(), cells: { M: { stock: "3" } } }])).toEqual([{ size: "M", color: "Único", color_hex: null, color_ref: "", stock: 3 }]);
+  expect(variantRows([{ ...newTone(), cells: { M: { stock: "3" } } }])).toEqual([{ size: "M", color: "Único", color_hex: null, color_ref: "", barcode: "", stock: 3 }]);
 });
 test("detecta tallas, stock y colores faltantes o repetidos", () => {
   expect(checkTones([newTone()])[0]).toMatch("marca al menos una");
@@ -26,6 +26,12 @@ test("referencia final por color, sin repetir la del color", () => {
   const t = (color: string, ref: string) => ({ ...newTone(), color, ref, cells: { M: { stock: "1" } } });
   expect(checkTones([t("Negro", "01"), t("Blanco", "01")])).toEqual(["Referencia color: hay una repetida"]);
   expect(checkTones([t("Negro", ""), t("Blanco", "")])).toEqual([]);
+});
+test("códigos de barras repetidos o inválidos", () => {
+  const t = (...codes: string[]) => ({ ...newTone(), cells: Object.fromEntries(codes.map((barcode, i) => [`T${i}`, { stock: "1", barcode }])) });
+  expect(checkTones([t("7701234567897", "7701234567897 ")])).toEqual(["Código de barras: hay uno repetido"]);
+  expect(checkTones([t("12", "")])).toEqual(["Código de barras: hay uno inválido"]);
+  expect(checkTones([t("", "")])).toEqual([]);
 });
 test("calzado en talla americana, ordenado y con medias", () => {
   expect(kindFor("zapatos")).toBe(SHOES);

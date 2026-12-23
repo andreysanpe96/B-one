@@ -1,3 +1,4 @@
+import { cleanCode, validCode } from "./barcode";
 import type { Variant } from "./types";
 import { compareSizes } from "./util";
 
@@ -25,7 +26,7 @@ export const COLORS: [name: string, hex: string][] = [
 ];
 
 /** Stock de una talla. `id` y `expected` solo existen si ya estaba guardada. */
-export type Cell = { stock: string; id?: string; expected?: number };
+export type Cell = { stock: string; barcode?: string; id?: string; expected?: number };
 /** Un color del producto con sus tallas marcadas. */
 export type Tone = { key: string; color: string; hex: string; ref: string; custom: boolean; cells: Record<string, Cell> };
 
@@ -36,7 +37,7 @@ export function tonesOf(variants: Variant[]): Tone[] {
   for (const v of [...variants].sort((a, b) => compareSizes(a.size, b.size))) {
     const color = v.color === NO_COLOR ? "" : v.color;
     const t = tones.get(color) ?? { ...newTone(), color, hex: v.color_hex ?? "", ref: v.color_ref ?? "", custom: color !== "" && !COLORS.some(([c]) => c === color) };
-    t.cells[v.size] = { stock: String(v.stock), id: v.id, expected: v.stock };
+    t.cells[v.size] = { stock: String(v.stock), barcode: v.barcode ?? "", id: v.id, expected: v.stock };
     tones.set(color, t);
   }
   return tones.size ? [...tones.values()] : [newTone()];
@@ -57,6 +58,9 @@ export function checkTones(tones: Tone[]): string[] {
   if (new Set(names).size !== names.length) out.push("Hay un color repetido");
   const refs = tones.map((t) => t.ref.trim().toLowerCase()).filter(Boolean);
   if (new Set(refs).size !== refs.length) out.push("Referencia color: hay una repetida");
+  const codes = tones.flatMap((t) => Object.values(t.cells).map((c) => cleanCode(c.barcode ?? ""))).filter(Boolean);
+  if (!codes.every(validCode)) out.push("Código de barras: hay uno inválido");
+  if (new Set(codes).size !== codes.length) out.push("Código de barras: hay uno repetido");
   if (tones.some((t) => Object.values(t.cells).some((c) => !/^\d{1,6}$/.test(c.stock) || Number(c.stock) > 100000))) out.push("Stock de cada talla marcada");
   return out;
 }
@@ -65,5 +69,5 @@ export function checkTones(tones: Tone[]): string[] {
 export const finalRef = (reference?: string | null, colorRef?: string | null) => [reference, colorRef].map((s) => s?.trim()).filter(Boolean).join("");
 
 export const variantRows = (tones: Tone[]) => tones.flatMap((t) => Object.entries(t.cells).map(([size, c]) => ({
-  ...(c.id ? { id: c.id, expected: c.expected } : {}), size, color: t.color.trim() || NO_COLOR, color_hex: t.color.trim() && t.hex ? t.hex : null, color_ref: t.ref.trim(), stock: Number(c.stock),
+  ...(c.id ? { id: c.id, expected: c.expected } : {}), size, color: t.color.trim() || NO_COLOR, color_hex: t.color.trim() && t.hex ? t.hex : null, color_ref: t.ref.trim(), barcode: cleanCode(c.barcode ?? ""), stock: Number(c.stock),
 })));
