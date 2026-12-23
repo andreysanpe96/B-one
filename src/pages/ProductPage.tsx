@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Carousel } from "../components/Carousel";
 import { Failed, Loading, Picture, Price } from "../components/ui";
 import { Quantity } from "../components/Quantity";
+import { Swatch } from "../components/Swatch";
 import { maxUnits, unitPrice, wholesaleOf } from "../lib/pricing";
 import { useStore } from "../lib/store";
 import { CARD, must, supabase } from "../lib/supabase";
@@ -68,7 +69,7 @@ export function ProductPage() {
         {colors.length > 0 && !(colors.length === 1 && color === "Único") && (
           <fieldset><legend>Color: {color}</legend><div className="options">{colors.map((c) => (
             <button key={c.color} type="button" aria-pressed={c.color === color} onClick={() => { setColor(c.color); setMsg(""); }}>
-              {c.color_hex && <svg className="dot" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.5" fill={c.color_hex} /></svg>}{c.color}</button>))}</div></fieldset>)}
+              {c.color !== "Único" && <Swatch hex={c.color_hex} name={c.color} />}{c.color}</button>))}</div></fieldset>)}
         {sizes.length > 0 && <fieldset><legend>Talla{size && `: ${size}`}</legend><div className="options">{sizes.map((v) => (
           <button key={v.id} type="button" disabled={v.stock === 0} aria-label={`Talla ${v.size}${v.stock === 0 ? ", agotada" : ""}`} aria-pressed={v.size === size} onClick={() => { setSize(v.size); setMsg(""); }}>{v.size}</button>))}</div></fieldset>}
         {chosen && chosen.stock > 0 && chosen.stock <= 3 && <p className="last">Quedan {chosen.stock}</p>}

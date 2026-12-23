@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Modal } from "../../components/Modal";
+import { Swatch } from "../../components/Swatch";
 import { Empty, Failed, Loading } from "../../components/ui";
 import { GENDERS } from "../../lib/facets";
 import { checkTones, COLORS, kindFor, newTone, ONE_SIZE, SHOES, SIZES, sizesFor, tonesOf, usSize, variantRows, type Tone } from "../../lib/sizes";
@@ -46,8 +47,8 @@ export function AdminProduct() {
 
 type Photo = { key: string; path?: string; file?: File; url: string };
 
-function Label({ text, required, hint, children }: { text: string; required?: boolean; hint?: string; children: ReactNode }) {
-  return <label className="field"><span className={required ? "req" : undefined}>{text}</span>{children}{hint && <small>{hint}</small>}</label>;
+function Label({ text, required, children }: { text: string; required?: boolean; children: ReactNode }) {
+  return <label className="field"><span className={required ? "req" : undefined}>{text}</span>{children}</label>;
 }
 
 function Editor({ product: p, brands, categories, onResult }: { product: Full | null; brands: Brand[]; categories: Category[]; onResult: (r: Result) => void }) {
@@ -156,48 +157,30 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
   return (
     <form className="page form editor" onSubmit={submit} noValidate
       onChange={(e) => fixed({ wholesaleMin: "wholesale" }[(e.target as unknown as HTMLInputElement).name] ?? (e.target as unknown as HTMLInputElement).name)}>
-      <Link to="/admin/productos">Volver a productos</Link>
-      <h1>{p?.name ?? "Nuevo producto"}</h1>
-      <p className="muted">Los campos con <span className="req" aria-label="asterisco" /> son obligatorios.</p>
+      <header><Link to="/admin/productos">Productos</Link><h1>{p?.name ?? "Nuevo producto"}</h1><small><span className="req" aria-hidden="true" /> obligatorio</small></header>
 
-      <section aria-labelledby="e-datos">
-        <h2 id="e-datos">Datos</h2>
+      <section className="data" aria-label="Datos y precio">
         <Label text="Nombre" required><input name="name" required maxLength={120} aria-invalid={flag("name")} defaultValue={p?.name} /></Label>
-        <div className="cols">
-          <Label text="Referencia" required hint="El código con el que identificas el producto."><input name="reference" required maxLength={60} aria-invalid={flag("reference")} defaultValue={p?.reference ?? ""} /></Label>
-          <Label text="Marca" required><select name="brand" required aria-invalid={flag("brand")} defaultValue={p?.brand_id ?? params.get("marca") ?? ""}><option value="" disabled>Elige</option>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Label>
-          <Label text="Categoría" required><select name="category" required aria-invalid={flag("category")} defaultValue={p?.category_id ?? ""} onChange={(e) => pickCategory(e.target.value)}><option value="" disabled>Elige</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Label>
-          <Label text="Género" required><select name="gender" required aria-invalid={flag("gender")} defaultValue={p?.gender ?? ""}><option value="" disabled>Elige</option>{GENDERS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Label>
-        </div>
-        <Label text="Descripción"><textarea name="description" rows={4} maxLength={4000} defaultValue={p?.description} /></Label>
+        <Label text="Referencia" required><input name="reference" required maxLength={60} aria-invalid={flag("reference")} defaultValue={p?.reference ?? ""} /></Label>
+        <Label text="Marca" required><select name="brand" required aria-invalid={flag("brand")} defaultValue={p?.brand_id ?? params.get("marca") ?? ""}><option value="" disabled>Elige</option>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Label>
+        <Label text="Categoría" required><select name="category" required aria-invalid={flag("category")} defaultValue={p?.category_id ?? ""} onChange={(e) => pickCategory(e.target.value)}><option value="" disabled>Elige</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Label>
+        <Label text="Género" required><select name="gender" required aria-invalid={flag("gender")} defaultValue={p?.gender ?? ""}><option value="" disabled>Elige</option>{GENDERS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Label>
+        <Label text="Precio (COP)" required><input name="price" type="number" inputMode="numeric" required min={100} max={100000000} step={1} placeholder="89900" aria-invalid={flag("price")} defaultValue={p?.price_cop} /></Label>
+        <Label text="Descuento (%)"><input name="discount" type="number" inputMode="numeric" min={0} max={90} step={1} aria-invalid={flag("discount")} defaultValue={p?.discount_percent ?? 0} /></Label>
+        <Label text="Por mayor, c/u (COP)"><input name="wholesale" type="number" inputMode="numeric" min={100} step={1} placeholder="Opcional" aria-invalid={flag("wholesale")} defaultValue={p?.wholesale_price_cop ?? ""} /></Label>
+        <Label text="Por mayor desde (uds.)"><input name="wholesaleMin" type="number" inputMode="numeric" min={2} max={500} step={1} placeholder="Opcional" aria-invalid={flag("wholesale")} defaultValue={p?.wholesale_min ?? ""} /></Label>
+        <Label text="Descripción"><textarea name="description" rows={3} maxLength={4000} defaultValue={p?.description} /></Label>
+        <label className="check"><input name="active" type="checkbox" defaultChecked={p?.active ?? true} /><span>Visible en la tienda</span></label>
+        <label className="check"><input name="featured" type="checkbox" defaultChecked={p?.featured ?? false} /><span>Primero en su marca</span></label>
       </section>
 
-      <section aria-labelledby="e-precio">
-        <h2 id="e-precio">Precio</h2>
-        <div className="cols">
-          <Label text="Precio (COP)" required hint="Sin puntos. Ejemplo: 89900"><input name="price" type="number" inputMode="numeric" required min={100} max={100000000} step={1} aria-invalid={flag("price")} defaultValue={p?.price_cop} /></Label>
-          <Label text="Descuento (%)"><input name="discount" type="number" inputMode="numeric" min={0} max={90} step={1} aria-invalid={flag("discount")} defaultValue={p?.discount_percent ?? 0} /></Label>
-          <Label text="Precio al por mayor, por unidad"><input name="wholesale" type="number" inputMode="numeric" min={100} step={1} aria-invalid={flag("wholesale")} defaultValue={p?.wholesale_price_cop ?? ""} /></Label>
-          <Label text="Al por mayor desde" hint="Unidades, sumando tallas y colores."><input name="wholesaleMin" type="number" inputMode="numeric" min={2} max={500} step={1} aria-invalid={flag("wholesale")} defaultValue={p?.wholesale_min ?? ""} /></Label>
-        </div>
-      </section>
-
-      <section aria-labelledby="e-fotos">
-        <h2 id="e-fotos" className="req">Fotos</h2>
-        {photos.length > 0 && <div className="photos">{photos.map((ph, i) => (
-          <figure key={ph.key}><img className="pic" src={ph.url} alt={`Foto ${i + 1}`} />
-            <figcaption>{i === 0 ? "Principal" : <button type="button" className="link" onClick={() => setPhotos((l) => [ph, ...l.filter((x) => x !== ph)])}>Hacer principal</button>}
-              <button type="button" className="link" aria-label={`Quitar foto ${i + 1}`} onClick={() => setPhotos((l) => l.filter((x) => x !== ph))}>Quitar</button></figcaption></figure>))}</div>}
-        <Label text="Agregar fotos" hint="Hasta 12. Puedes elegir varias a la vez."><input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" aria-invalid={flag("photos")} disabled={photos.length >= 12} onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} /></Label>
-      </section>
-
-      <section aria-labelledby="e-tallas">
+      <section className="stockbox" aria-labelledby="e-tallas">
         <h2 id="e-tallas" className="req">Colores, tallas y stock</h2>
-        <p className="muted">Marca las tallas que hay de cada color y escribe cuántas unidades tienes. Con stock 0, la talla se ve tachada con una X en la tienda.</p>
-        <div className="cols">
-          <Label text="Tipo de talla" hint={kind === SHOES ? "Usa la numeración de hombre o de mujer según el género del producto: no son iguales." : undefined}><select value={kind} onChange={(e) => setKind(e.target.value)}>{Object.keys(SIZES).map((k) => <option key={k} value={k}>{k === ONE_SIZE ? "Talla única" : k}</option>)}</select></Label>
-          <div className="inline"><Label text="Agregar otra talla"><input value={other} maxLength={60} placeholder={kind === SHOES ? "13.5, 14" : "3XL"} onChange={(e) => setOther(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSize(); } }} /></Label><button type="button" className="btn ghost" disabled={!other.trim()} onClick={addSize}>Agregar</button></div>
+        <div className="duo">
+          <Label text="Tipo de talla"><select value={kind} onChange={(e) => setKind(e.target.value)}>{Object.keys(SIZES).map((k) => <option key={k} value={k}>{k === ONE_SIZE ? "Talla única" : k}</option>)}</select></Label>
+          <div className="join"><Label text="Otra talla"><input value={other} maxLength={60} placeholder={kind === SHOES ? "13.5, 14" : "3XL"} onChange={(e) => setOther(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSize(); } }} /></Label><button type="button" className="btn ghost" aria-label="Agregar talla" disabled={!other.trim()} onClick={addSize}>+</button></div>
         </div>
+        <small>Marca cada talla y escribe su stock. Con 0 sale con una X en la tienda.{kind === SHOES && " Usa la numeración de hombre o de mujer según el género."}</small>
         {tones.map((t, i) => (
           <div className="tone" key={t.key} role="group" aria-label={`Color ${t.color || i + 1}`}>
             <div className="tonehead">
@@ -206,32 +189,39 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
                   onChange={(e) => { const v = e.target.value; patch(t.key, (x) => v === "otro" ? { ...x, custom: true, color: "", hex: "#171718" } : { ...x, custom: false, color: v, hex: new Map(COLORS).get(v) ?? "" }); }}>
                   <option value="">Sin color</option>{COLORS.map(([c]) => <option key={c}>{c}</option>)}<option value="otro">Otro color…</option>
                 </select>
-                {!t.custom && t.hex && <svg viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" fill={t.hex} /></svg>}
+                {!t.custom && t.color && <Swatch hex={t.hex || null} name={t.color} />}
               </span></Label>
               {t.custom && <><Label text="Nombre del color"><input value={t.color} maxLength={40} onChange={(e) => patch(t.key, (x) => ({ ...x, color: e.target.value }))} /></Label>
                 <Label text="Muestra"><input type="color" value={t.hex || "#171718"} onChange={(e) => patch(t.key, (x) => ({ ...x, hex: e.target.value }))} /></Label></>}
-              {tones.length > 1 && <button type="button" className="link" onClick={() => { forget(t.cells); setTones((l) => l.filter((x) => x !== t)); }}>Quitar color</button>}
+              {tones.length > 1 && <button type="button" className="link" aria-label={`Quitar color ${t.color || i + 1}`} onClick={() => { forget(t.cells); setTones((l) => l.filter((x) => x !== t)); }}>Quitar</button>}
             </div>
             <ul className="sizes">{sizesFor(kind, extra, t).map((s) => {
               const cell = t.cells[s];
               return (
                 <li key={s} className={cell ? "on" : undefined}>
                   <button type="button" aria-pressed={!!cell} aria-label={`Talla ${s}`} onClick={() => toggle(t, s)}>{s}</button>
-                  <input inputMode="numeric" placeholder={cell ? "Stock" : ""} disabled={!cell} aria-label={`Stock de talla ${s}${t.color ? `, ${t.color}` : ""}`} aria-invalid={flag("sizes") && cell && cell.stock === "" ? true : undefined}
+                  <input inputMode="numeric" placeholder={cell ? "0" : ""} disabled={!cell} aria-label={`Stock de talla ${s}${t.color ? `, ${t.color}` : ""}`} aria-invalid={flag("sizes") && cell && cell.stock === "" ? true : undefined}
                     value={cell?.stock ?? ""} onChange={(e) => { const stock = e.target.value.replace(/\D/g, "").slice(0, 6); patch(t.key, (x) => ({ ...x, cells: { ...x.cells, [s]: { ...x.cells[s], stock } } })); }} />
                 </li>);
             })}</ul>
           </div>))}
-        <button type="button" className="btn ghost" onClick={() => setTones((l) => [...l, newTone()])}>Agregar otro color</button>
+        <button type="button" className="btn ghost small" onClick={() => setTones((l) => [...l, newTone()])}>Agregar otro color</button>
       </section>
 
-      <section aria-labelledby="e-tienda">
-        <h2 id="e-tienda">En la tienda</h2>
-        <label className="check"><input name="active" type="checkbox" defaultChecked={p?.active ?? true} /><span>Visible en la tienda</span></label>
-        <label className="check"><input name="featured" type="checkbox" defaultChecked={p?.featured ?? false} /><span>Mostrar primero en la sección de su marca</span></label>
-        <div className="actions"><button className="btn" disabled={busy}>{busy ? "Guardando…" : p ? "Guardar producto" : "Crear producto"}</button>
-          {p && <button type="button" className="link" disabled={busy} onClick={remove}>Borrar producto</button>}</div>
+      <section className="pics" aria-labelledby="e-fotos">
+        <h2 id="e-fotos" className="req">Fotos</h2>
+        <label className="upload"><span>Agregar fotos</span><small>Hasta 12</small>
+          <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" aria-invalid={flag("photos")} disabled={photos.length >= 12} onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} /></label>
+        {photos.length > 0 && <div className="photos">{photos.map((ph, i) => (
+          <figure key={ph.key}><img className="pic" src={ph.url} alt={`Foto ${i + 1}`} />
+            <figcaption>{i === 0 ? <b>Principal</b> : <button type="button" className="link" onClick={() => setPhotos((l) => [ph, ...l.filter((x) => x !== ph)])}>Hacer principal</button>}
+              <button type="button" className="link" aria-label={`Quitar foto ${i + 1}`} onClick={() => setPhotos((l) => l.filter((x) => x !== ph))}>Quitar</button></figcaption></figure>))}</div>}
       </section>
+
+      <div className="savebar">
+        {p && <button type="button" className="link" disabled={busy} onClick={remove}>Borrar</button>}
+        <button className="btn" disabled={busy}>{busy ? "Guardando…" : p ? "Guardar producto" : "Crear producto"}</button>
+      </div>
     </form>
   );
 }

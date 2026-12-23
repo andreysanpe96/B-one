@@ -5,9 +5,7 @@ import { useStore } from "../lib/store";
 import type { CatalogItem } from "../lib/types";
 import { compareSizes } from "../lib/util";
 import { Quantity } from "./Quantity";
-
-const Dot = ({ hex }: { hex: string | null }) =>
-  <svg className="dot" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.5" fill={hex ?? "#fff"} /></svg>;
+import { Swatch } from "./Swatch";
 
 /** Color, talla y compra desde la tarjeta. Las tallas agotadas se ven con una X. */
 export function QuickAdd({ p }: { p: CatalogItem }) {
@@ -41,8 +39,8 @@ export function QuickAdd({ p }: { p: CatalogItem }) {
     <div className="quick">
       {!(colors.length === 1 && color === "Único") && (
         <div className="tones" role="group" aria-label="Color">
-          {colors.length === 1 ? <Dot hex={colors[0].color_hex} /> : colors.map((c) => (
-            <button key={c.color} type="button" aria-label={c.color} title={c.color} aria-pressed={c.color === color} onClick={() => { setPicked(c.color); setMsg(null); }}><Dot hex={c.color_hex} /></button>))}
+          {colors.length === 1 ? <Swatch hex={colors[0].color_hex} name={color} /> : colors.map((c) => (
+            <button key={c.color} type="button" aria-label={c.color} title={c.color} aria-pressed={c.color === color} onClick={() => { setPicked(c.color); setMsg(null); }}><Swatch hex={c.color_hex} name={c.color} /></button>))}
           <span>{color}</span>
         </div>)}
       {sizes.length === 1 && sizes[0].size === "Única" ? <span>Talla única</span> : (
