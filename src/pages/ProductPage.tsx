@@ -10,14 +10,14 @@ import { finalRef } from "../lib/sizes";
 import { useStore } from "../lib/store";
 import { CARD, must, supabase } from "../lib/supabase";
 import type { Brand, CatalogItem, Product, ProductImage, Variant } from "../lib/types";
-import { compareSizes, cop, useAsync, useTitle } from "../lib/util";
+import { compareSizes, cop, describe, useAsync, useTitle } from "../lib/util";
 import { NotFound } from "./NotFound";
 
 type Full = Product & { brand: Pick<Brand, "name" | "slug">; images: ProductImage[]; variants: Variant[] };
 
 export function ProductPage() {
   const { slug = "" } = useParams();
-  const { add, cart } = useStore();
+  const { add, cart, announce } = useStore();
   const { data: p, error, loading, reload } = useAsync(async () => {
     const { data, error } = await supabase.from("products")
       .select("*, brand:brands(name,slug), images:product_images(id,path,position,color), variants:product_variants(*)")
@@ -56,6 +56,7 @@ export function ProductPage() {
     if (inCart >= limit) return setMsg("Ya tienes en el carrito todas las unidades disponibles.");
     const n = Math.min(qty, limit - inCart);
     add(chosen.id, n);
+    announce({ name: p.name, detail: describe(chosen), path: photos[0]?.path, quantity: n, price: unitPrice(p, units - qty + n) });
     setQty(1);
     setMsg(n < qty ? `Agregamos ${n}: es lo máximo disponible en esa talla.` : n === 1 ? "Agregado al carrito." : `Agregamos ${n} unidades al carrito.`);
   };
@@ -74,7 +75,7 @@ export function ProductPage() {
           <fieldset><legend>Color: {color}</legend><div className="options">{colors.map((c) => (
             <button key={c.color} type="button" aria-pressed={c.color === color} onClick={() => { setColor(c.color); setMsg(""); }}>
               {c.color !== "Único" && <Swatch hex={c.color_hex} name={c.color} />}{c.color}</button>))}</div></fieldset>)}
-        {sizes.length > 0 && <fieldset><legend>Talla{size && `: ${size}`}</legend><div className="options">{sizes.map((v) => (
+        {sizes.some((v) => v.size !== "Única") && <fieldset><legend>Talla{size && `: ${size}`}</legend><div className="options">{sizes.map((v) => (
           <button key={v.id} type="button" disabled={v.stock === 0} aria-label={`Talla ${v.size}${v.stock === 0 ? ", agotada" : ""}`} aria-pressed={v.size === size} onClick={() => { setSize(v.size); setMsg(""); }}>{v.size}</button>))}</div></fieldset>}
         {chosen && chosen.stock > 0 && chosen.stock <= 3 && <p className="last">Quedan {chosen.stock}</p>}
         {wholesale && <div className="bulk"><strong>Al por mayor: {cop(wholesale.price)} c/u</strong>

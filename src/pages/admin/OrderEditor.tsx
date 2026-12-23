@@ -4,7 +4,8 @@ import { Failed, Field, Loading, Picture } from "../../components/ui";
 import { photosFor } from "../../lib/photos";
 import { CARD, must, supabase } from "../../lib/supabase";
 import type { CatalogItem, Order } from "../../lib/types";
-import { compareSizes, cop, DEPARTMENTS, likeTerm, useAsync } from "../../lib/util";
+import { compareSizes, cop, likeTerm, useAsync } from "../../lib/util";
+import { Place } from "../../components/Place";
 
 type Line = { key: string; variantId: string | null; itemId?: number; name: string; detail: string; image: string | null; qty: number; max: number };
 
@@ -57,8 +58,7 @@ export function OrderEditor({ order: o, onDone, onCancel }: { order: Order; onDo
       <h2>Entrega</h2>
       <Field label="Nombre completo"><input name="name" required minLength={3} maxLength={120} defaultValue={o.customer_name} /></Field>
       <Field label="Celular"><input name="phone" type="tel" required pattern="\+?[0-9 ]{7,20}" title="Solo números y espacios" defaultValue={o.customer_phone} /></Field>
-      <Field label="Departamento"><select name="department" required defaultValue={o.department}>{[...new Set([o.department, ...DEPARTMENTS])].map((d) => <option key={d}>{d}</option>)}</select></Field>
-      <Field label="Ciudad o municipio"><input name="city" required minLength={2} maxLength={80} defaultValue={o.city} /></Field>
+      <Place department={o.department} city={o.city} />
       <Field label="Dirección"><input name="address" required minLength={5} maxLength={200} defaultValue={o.address} /></Field>
       <Field label="Notas de entrega"><textarea name="notes" rows={2} maxLength={500} defaultValue={o.notes} /></Field>
       <Field label="Mensaje para el cliente (opcional)" hint="Queda en el historial del pedido. Acuerda los cambios con el cliente antes de guardar."><textarea name="note" rows={2} maxLength={500} /></Field>

@@ -1,10 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { DocFields } from "../components/DocFields";
 import { Mark } from "../components/Logo";
 import { Field, Loading, Message } from "../components/ui";
 import { useStore } from "../lib/store";
 import { enabledProviders, errorText, PROVIDERS, supabase, type Provider } from "../lib/supabase";
-import { LEGAL_VERSION, safePath, useAsync, useTitle } from "../lib/util";
+import { cleanDoc, LEGAL_VERSION, safePath, useAsync, useTitle } from "../lib/util";
 
 type Msg = { kind: "ok" | "error"; text: string } | null;
 const MIN = 10;
@@ -87,7 +88,7 @@ export function SignUp() {
       submit={async (f) => {
         const { error } = await supabase.auth.signUp({
           email: f.email.trim(), password: f.password,
-          options: { emailRedirectTo: window.location.origin + back, data: { full_name: f.name.trim(), consent_version: LEGAL_VERSION } },
+          options: { emailRedirectTo: window.location.origin + back, data: { full_name: f.name.trim(), phone: f.phone.trim(), doc_type: f.doc_type, doc_number: cleanDoc(f.doc_number), consent_version: LEGAL_VERSION } },
         });
         // Mismo mensaje exista o no la cuenta, para no revelar quién está registrado.
         setMsg(error && error.code !== "user_already_exists"
@@ -96,6 +97,8 @@ export function SignUp() {
       }}
       footer={<p>¿Ya tienes cuenta? <Link to={`/ingresar?volver=${encodeURIComponent(back)}`}>Ingresar</Link></p>}>
       <Field label="Nombre completo"><input name="name" required minLength={3} maxLength={120} autoComplete="name" /></Field>
+      <Field label="Celular"><input name="phone" type="tel" required pattern="\+?[0-9 ]{7,20}" title="Solo números y espacios" autoComplete="tel" /></Field>
+      <DocFields />
       <Email /><NewPassword />
       <label className="check"><input type="checkbox" required /><span>Acepto los <Link to="/terminos" target="_blank">términos</Link> y autorizo el tratamiento de mis datos según la <Link to="/privacidad" target="_blank">política de privacidad</Link>.</span></label>
     </AuthForm>

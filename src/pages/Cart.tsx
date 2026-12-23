@@ -4,7 +4,7 @@ import { photosFor } from "../lib/photos";
 import { Quantity } from "../components/Quantity";
 import { useCartLines } from "../lib/cartLines";
 import { useStore } from "../lib/store";
-import { cop, useTitle } from "../lib/util";
+import { describe, cop, useTitle } from "../lib/util";
 
 export function Cart() {
   useTitle("Carrito");
@@ -22,7 +22,7 @@ export function Cart() {
             <Picture path={photosFor(l.product?.images ?? [], l.v?.color)[0]?.path} alt={l.product?.name ?? "Producto"} />
             <div>
               {l.product ? <Link to={`/producto/${l.product.slug}`}><strong>{l.product.name}</strong></Link> : <strong>Producto no disponible</strong>}
-              {l.product && <small>{l.product.brand?.name} · {l.v?.size} · {l.v?.color}</small>}
+              {l.product && <small>{[l.product.brand?.name, l.v && describe(l.v)].filter(Boolean).join(" · ")}</small>}
               {l.product && !l.ok && <small className="warn">{!l.v?.stock ? "Agotado" : l.v.stock < l.quantity ? `Solo quedan ${l.v.stock}` : `Máximo ${l.max} por talla`}</small>}
               {l.wholesale && (l.missing > 0
                 ? <small>Agrega {l.missing} {l.missing === 1 ? "unidad" : "unidades"} más de este producto y cada una queda en {cop(l.wholesale.price)}</small>

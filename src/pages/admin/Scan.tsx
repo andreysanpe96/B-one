@@ -8,6 +8,7 @@ import { finalRef } from "../../lib/sizes";
 import { errorText, must, supabase } from "../../lib/supabase";
 import type { ProductImage, Variant } from "../../lib/types";
 import { compareSizes, likeTerm, useAsync } from "../../lib/util";
+import { PANEL } from "../../lib/paths";
 
 const Scanner = lazy(() => import("../../components/Scanner"));
 
@@ -82,7 +83,7 @@ export function AdminScan() {
       <p className="muted">Cada lectura cuenta una unidad que llegó. El stock solo cambia cuando tocas “Sumar al stock”.</p>
       <form className="join" onSubmit={submit}>
         <Field label="Código de barras"><input ref={input} value={text} maxLength={60} autoComplete="off" autoCapitalize="off" spellCheck={false} autoFocus={window.matchMedia("(hover: hover)").matches} placeholder="Escanea con el lector o escríbelo" onChange={(e) => setText(e.target.value)} /></Field>
-        <button className="btn ghost">Contar</button>
+        <button className="btn ghost">Agregar a la lista</button>
       </form>
       {camera ? <Suspense fallback={<p role="status">Abriendo la cámara…</p>}><Scanner onCode={scan} onClose={() => setCamera(false)} /></Suspense>
         : <button type="button" className="btn" onClick={() => setCamera(true)}>Usar la cámara</button>}
@@ -92,7 +93,7 @@ export function AdminScan() {
         <h2>Por sumar</h2>
         <ul className="lines">{lines.map((l) => (
           <li key={l.id}><Picture path={l.image} alt="" />
-            <div><strong><Link to={`/admin/productos/${l.productId}`}>{l.name}</Link></strong><small>{l.detail}</small><small>Stock: {l.stock} → <b>{l.stock + l.qty}</b></small>
+            <div><strong><Link to={`${PANEL}/productos/${l.productId}`}>{l.name}</Link></strong><small>{l.detail}</small><small>Stock: {l.stock} → <b>{l.stock + l.qty}</b></small>
               <Quantity value={l.qty} max={999} label={`Unidades de ${l.name}`} onChange={(qty) => keep(lines.map((x) => (x === l ? { ...x, qty } : x)))} onRemove={() => keep(lines.filter((x) => x !== l))} /></div>
             <span /></li>))}</ul>
         <div className="savebar"><button type="button" className="btn" disabled={busy || !!unknown} onClick={save}>{busy ? "Guardando…" : `Sumar al stock (${total})`}</button></div>
@@ -130,7 +131,7 @@ function Assign({ code, onDone, onCancel }: { code: string; onDone: (info: Info)
         <button className="btn ghost">Buscar</button>
       </form>
       {error && <p className="warn" role="alert">{error}</p>}
-      {failed ? <Failed error={failed} /> : data && (data.length === 0 ? <p role="status">No encontramos ese producto. <Link to="/admin/productos/nuevo">Crear producto</Link></p>
+      {failed ? <Failed error={failed} /> : data && (data.length === 0 ? <p role="status">No encontramos ese producto. <Link to={`${PANEL}/productos/nuevo`}>Crear producto</Link></p>
         : <ul className="found">{data.map((p) => <Option key={p.id} p={p} busy={busy} onPick={pick} />)}</ul>)}
       <button type="button" className="link" onClick={onCancel}>Omitir este código</button>
     </section>

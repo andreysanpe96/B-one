@@ -25,7 +25,7 @@ function Group({ title, options, selected, onChange }: { title: string; options:
       <summary>{title}{chosen.length > 0 && ` (${chosen.length})`}</summary>
       <ul>{options.map((o) => {
         const on = chosen.includes(o);
-        return <li key={o.value}><label className={o.count || on ? "check" : "check off"}>
+        return <li key={o.value}><label className="check">
           <input type="checkbox" checked={on} onChange={() => onChange((on ? chosen.filter((c) => c !== o) : [...chosen, o]).map((c) => c.value))} />
           <span>{o.label} ({o.count})</span>
         </label></li>;
@@ -96,12 +96,11 @@ export function Catalog() {
   const active = FACETS.reduce((n, f) => n + (f === "marca" && brandParam ? 0 : sel[f].length), 0);
   const filtered = active > 0 || !!q || sale;
   const items = index.data ?? [];
-  // Solo opciones con productos, más las que ya estén elegidas. El género se muestra siempre completo.
-  // Las tallas cambian con los demás filtros: solo salen las que tienen productos con lo elegido.
+  // Solo salen las opciones que tienen productos con lo elegido en los demás filtros, más las ya elegidas (para poder quitarlas).
   const options = (f: Facet, all: [string, string][]): Option[] => {
-    const counts = countBy(items, sel, f), any = countBy(items, { genero: [], categoria: [], marca: [], talla: [], color: [] }, f);
-    return all.filter(([v]) => f === "genero" || (f === "talla" ? counts : any).has(v.toLowerCase()) || has(sel[f], v))
-      .map(([value, label]) => ({ value, label, count: counts.get(value.toLowerCase()) ?? 0 }));
+    const counts = countBy(items, sel, f);
+    return all.map(([value, label]) => ({ value, label, count: counts.get(value.toLowerCase()) ?? 0 }))
+      .filter((o) => o.count > 0 || has(sel[f], o.value));
   };
   const own = (f: "talla" | "color") => unique([...sel[f].filter((v) => !items.some((p) => p.variants.some((x) => has([f === "talla" ? x.size : x.color], v)))),
     ...items.flatMap((p) => p.variants.map((v) => (f === "talla" ? v.size : v.color)))]).map((v): [string, string] => [v, v]);
@@ -109,7 +108,7 @@ export function Catalog() {
     ["genero", "Género", GENDERS],
     ["categoria", "Categoría", meta.data.categories.map((c) => [c.slug, c.name])],
     ...(brandParam ? [] : [["marca", "Marca", meta.data.brands.map((b) => [b.slug, b.name])] as [Facet, string, [string, string][]]]),
-    ["talla", "Talla", own("talla").sort((a, b) => compareSizes(a[0], b[0]))],
+    ["talla", "Talla", own("talla").filter(([t]) => t !== "Única").sort((a, b) => compareSizes(a[0], b[0]))],
     ["color", "Color", own("color").filter(([c]) => c !== "Único").sort((a, b) => a[0].localeCompare(b[0], "es"))],
   ];
   const pages = Math.ceil((list.data?.count ?? 0) / PAGE);

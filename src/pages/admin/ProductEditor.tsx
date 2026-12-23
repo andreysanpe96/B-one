@@ -10,6 +10,7 @@ import type { Brand, Category, Product, ProductImage, Variant } from "../../lib/
 import { removeImage, uploadImage } from "../../lib/upload";
 import { slugify, useAsync } from "../../lib/util";
 import { NotFound } from "../NotFound";
+import { PANEL } from "../../lib/paths";
 
 type Full = Product & { images: ProductImage[]; variants: Variant[] };
 type Result = { kind: "ok" | "error"; title: string; body?: ReactNode; created?: boolean };
@@ -32,12 +33,12 @@ export function AdminProduct() {
   if (error) return <Failed error={error} retry={reload} />;
   if (!data || data.id !== id) return <Loading />;
   if (!isNew && !data.product) return <NotFound />;
-  if (data.brands.length === 0) return <Empty title="Primero crea una marca"><Link className="btn" to="/admin/marcas">Ir a marcas</Link></Empty>;
-  const list = <button className="btn ghost" onClick={() => go("/admin/productos")}>Ver productos</button>;
+  if (data.brands.length === 0) return <Empty title="Primero crea una marca"><Link className="btn" to={`${PANEL}/marcas`}>Ir a marcas</Link></Empty>;
+  const list = <button className="btn ghost" onClick={() => go(`${PANEL}/productos`)}>Ver productos</button>;
   return (
     <>
       <Editor key={`${data.stamp}-${round}`} product={data.product} brands={data.brands} categories={data.categories} onResult={setResult} />
-      {result && <Modal kind={result.kind} title={result.title} onClose={() => { setResult(null); if (result.created) go("/admin/productos"); else if (result.kind === "ok") reload(); }}
+      {result && <Modal kind={result.kind} title={result.title} onClose={() => { setResult(null); if (result.created) go(`${PANEL}/productos`); else if (result.kind === "ok") reload(); }}
         actions={result.kind === "error" ? <button className="btn" onClick={() => setResult(null)}>Volver y corregir</button>
           : result.created ? <><button className="btn" onClick={() => { setResult(null); setRound((n) => n + 1); }}>Crear otro producto</button>{list}</>
           : <><button className="btn" onClick={() => { setResult(null); reload(); }}>Seguir editando</button>{list}</>}>{result.body}</Modal>}
@@ -167,7 +168,7 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
     const { error } = await supabase.from("products").delete().eq("id", p!.id);
     if (error) return onResult({ kind: "error", title: "No se borró el producto", body: <p>{errorText(error)}</p> });
     if (p!.images.length) await supabase.storage.from("catalogo").remove(p!.images.map((i) => i.path));
-    go("/admin/productos", { replace: true });
+    go(`${PANEL}/productos`, { replace: true });
   };
 
   const finals = tones.filter((t) => t.ref.trim()).map((t) => finalRef(reference, t.ref));
@@ -179,7 +180,7 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
   return (
     <form className="page form editor" onSubmit={submit} noValidate
       onChange={(e) => fixed({ wholesaleMin: "wholesale" }[(e.target as unknown as HTMLInputElement).name] ?? (e.target as unknown as HTMLInputElement).name)}>
-      <header><Link to="/admin/productos">Productos</Link><h1>{p?.name ?? "Nuevo producto"}</h1><small><span className="req" aria-hidden="true" /> obligatorio</small></header>
+      <header><Link to={`${PANEL}/productos`}>Productos</Link><h1>{p?.name ?? "Nuevo producto"}</h1><small><span className="req" aria-hidden="true" /> obligatorio</small></header>
 
       <section className="data" aria-label="Datos y precio">
         <Label text="Nombre" required><input name="name" required maxLength={120} aria-invalid={flag("name")} defaultValue={p?.name} /></Label>

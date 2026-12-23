@@ -6,6 +6,7 @@ import { errorText, must, supabase } from "../../lib/supabase";
 import type { Brand, Category } from "../../lib/types";
 import { removeImage, uploadImage } from "../../lib/upload";
 import { slugify, useAsync } from "../../lib/util";
+import { PANEL } from "../../lib/paths";
 
 export function AdminBrands() {
   const [edit, setEdit] = useState<Partial<Brand> | null>(null);
@@ -24,7 +25,7 @@ export function AdminBrands() {
       {error ? <Failed error={error} retry={reload} /> : !data ? <Loading /> : data.length === 0 ? <Empty title="Aún no hay marcas"><p>Crea la primera: cada marca tendrá su propia sección en la tienda.</p></Empty> :
         <ul className="lines">{data.map((b) => (
           <li key={b.id}><Picture path={b.logo_path} alt={`Logo de ${b.name}`} className="contain" />
-            <div><strong>{b.name}</strong>{!b.active && <small className="warn">Oculta</small>}<Link to={`/admin/productos?marca=${b.id}`}>Ver productos</Link></div>
+            <div><strong>{b.name}</strong>{!b.active && <small className="warn">Oculta</small>}<Link to={`${PANEL}/productos?marca=${b.id}`}>Ver productos</Link></div>
             <span className="actions"><button className="btn small ghost" onClick={() => setEdit(b)}>Editar</button><button className="link" onClick={() => remove(b)}>Borrar</button></span></li>))}</ul>}
     </div>
   );

@@ -31,7 +31,7 @@ npm test && npm run build
    insert into public.user_roles (user_id, role)
    select id, 'admin' from auth.users where email = 'TU-CORREO' and email_confirmed_at is not null;
    ```
-   Al entrar a `/admin` configurarás la verificación en dos pasos.
+   Al entrar al panel (su dirección está en `src/lib/paths.ts`) configurarás la verificación en dos pasos.
 5. **Supabase > Edge Functions > Secrets:**
    - Correo: `RESEND_API_KEY`, `EMAIL_FROM` (`B'ONE <pedidos@tu-dominio>`), `SITE_URL` (sin `/` final).
    - WhatsApp: `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TEMPLATE`, y si hace falta `WHATSAPP_LANG` y `WHATSAPP_API_VERSION`.

@@ -29,7 +29,7 @@ export type OrderItem = {
 };
 export type Order = {
   id: string; number: number; status: OrderStatus; subtotal_cop: number; discount_cop: number; shipping_cop: number | null;
-  total_cop: number; customer_name: string; customer_email?: string; customer_phone: string; department: string; city: string;
+  total_cop: number; customer_name: string; customer_email?: string; customer_phone: string; doc_type?: string; doc_number?: string; department: string; city: string;
   address: string; notes: string; created_at: string; paid_at: string | null; guest: boolean; items: OrderItem[];
   events: { id: number; status: OrderStatus; note: string; created_at: string }[];
 };

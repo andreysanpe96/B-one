@@ -4,7 +4,7 @@ import { errorText, imageUrl } from "../lib/supabase";
 import { firstColor, photosFor } from "../lib/photos";
 import { wholesaleOf } from "../lib/pricing";
 import type { CatalogItem, Order, OrderStatus } from "../lib/types";
-import { cop, date, PAYABLE, STATUS } from "../lib/util";
+import { describe, cop, date, DOCS, PAYABLE, STATUS } from "../lib/util";
 import { Mark } from "./Logo";
 import { QuickAdd } from "./QuickAdd";
 
@@ -73,18 +73,30 @@ export function OrderDetail({ order }: { order: Order }) {
         {order.items.map((i) => (
           <li key={i.id}>
             <Picture path={i.image_path} alt={i.product_name} />
-            <div><strong>{i.product_name}</strong><small>{i.brand_name} · {i.size} · {i.color}</small>{i.reference && <small>Ref. {i.reference}</small>}<small>{i.quantity} × {cop(i.unit_price_cop)}{i.wholesale && " · Precio al por mayor"}</small></div>
+            <div><strong>{i.product_name}</strong><small>{[i.brand_name, describe(i)].filter(Boolean).join(" · ")}</small>{i.reference && <small>Ref. {i.reference}</small>}<small>{i.quantity} × {cop(i.unit_price_cop)}{i.wholesale && " · Precio al por mayor"}</small></div>
             <b>{cop(i.unit_price_cop * i.quantity)}</b>
           </li>
         ))}
       </ul>
       <Totals subtotal={order.subtotal_cop} discount={order.discount_cop} shipping={order.shipping_cop} total={order.total_cop} />
-      <h3>Entrega</h3>
-      <p>{order.customer_name}<br />{order.customer_phone}<br />{order.address}<br />{order.city}, {order.department}{order.notes && <><br />Nota: {order.notes}</>}</p>
-      <h3>Historial</h3>
-      <ol className="history">
-        {order.events.map((e) => <li key={e.id}><b>{STATUS[e.status]}</b><small>{date(e.created_at)}</small>{e.note && <p>{e.note}</p>}</li>)}
-      </ol>
+      <div className="after">
+        <section>
+          <h3>Entrega</h3>
+          <dl className="facts">
+            <div><dt>Recibe</dt><dd>{order.customer_name}</dd></div>
+            {order.doc_number && <div><dt>Documento</dt><dd>{DOCS[order.doc_type ?? ""]?.label} {order.doc_number}</dd></div>}
+            <div><dt>Celular</dt><dd>{order.customer_phone.replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3")}</dd></div>
+            <div><dt>Dirección</dt><dd>{order.address}<br />{order.city}, {order.department}</dd></div>
+            {order.notes && <div><dt>Nota</dt><dd>{order.notes}</dd></div>}
+          </dl>
+        </section>
+        <section>
+          <h3>Historial</h3>
+          <ol className="history">
+            {order.events.map((e) => <li key={e.id}><b>{STATUS[e.status]}</b><small>{date(e.created_at)}</small>{e.note && <p>{e.note}</p>}</li>)}
+          </ol>
+        </section>
+      </div>
     </div>
   );
 }

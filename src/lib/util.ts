@@ -16,6 +16,21 @@ export const likeTerm = (s: string) => `%${plain(s).trim().slice(0, 60).replace(
 /** Solo permite volver a rutas internas (evita redirecciones abiertas). */
 export const safePath = (p: string | null) => (p && /^\/(?![/\\])/.test(p) && !/[\u0000-\u001f\\]/.test(p) ? p : "/");
 
+/** "Talla M · Negro", sin los valores que no dicen nada. */
+export const describe = (v: { size: string; color: string }) => [v.size !== "Única" && `Talla ${v.size}`, v.color !== "Único" && v.color].filter(Boolean).join(" · ");
+
+/** Documentos aceptados. Las mismas reglas que place_order en la base de datos. */
+export const DOCS: Record<string, { label: string; pattern: string; hint: string }> = {
+  CC: { label: "Cédula de ciudadanía", pattern: "[0-9. ]{5,16}", hint: "Solo números" },
+  CE: { label: "Cédula de extranjería", pattern: "[0-9. ]{5,16}", hint: "Solo números" },
+  PPT: { label: "Permiso por Protección Temporal", pattern: "[0-9. ]{5,16}", hint: "Solo números" },
+  PA: { label: "Pasaporte", pattern: "[A-Za-z0-9]{5,15}", hint: "Letras y números, sin espacios" },
+  NIT: { label: "NIT", pattern: "[0-9.]{8,13}(-[0-9])?", hint: "Con el dígito de verificación, por ejemplo 900123456-7" },
+};
+
+/** Quita puntos y espacios, como lo guarda la base de datos. */
+export const cleanDoc = (n = "") => n.replace(/[\s.]/g, "").toUpperCase();
+
 /** Costo de envío: null = por confirmar. Es informativo; el servidor lo recalcula. */
 export function shippingFor(total: number, s: Pick<Settings, "shipping_fee_cop" | "free_shipping_from_cop">) {
   return s.free_shipping_from_cop != null && total >= s.free_shipping_from_cop ? 0 : s.shipping_fee_cop;
@@ -38,7 +53,6 @@ export const STATUS: Record<OrderStatus, string> = {
 };
 /** Estados en los que el total ya es definitivo y se puede cobrar. */
 export const PAYABLE: OrderStatus[] = ["aprobado", "preparando", "enviado", "entregado"];
-export const DEPARTMENTS = ["Amazonas", "Antioquia", "Arauca", "Atlántico", "Bogotá D.C.", "Bolívar", "Boyacá", "Caldas", "Caquetá", "Casanare", "Cauca", "Cesar", "Chocó", "Córdoba", "Cundinamarca", "Guainía", "Guaviare", "Huila", "La Guajira", "Magdalena", "Meta", "Nariño", "Norte de Santander", "Putumayo", "Quindío", "Risaralda", "San Andrés y Providencia", "Santander", "Sucre", "Tolima", "Valle del Cauca", "Vaupés", "Vichada"];
 
 export const NEXT: Record<OrderStatus, OrderStatus[]> = {
   pendiente: ["aprobado", "rechazado"], aprobado: ["preparando", "cancelado"], preparando: ["enviado", "cancelado"],

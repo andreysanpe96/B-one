@@ -30,7 +30,7 @@ function html(job: Job, title: string, intro: string, link: string) {
   const o = job.order;
   const rows = (job.items ?? []).map((i: Job) =>
     `<tr><td style="padding:8px 0;border-bottom:1px solid #e3e5e9">${esc(i.quantity)} × ${esc(i.product_name)}<br>
-     <small style="color:#5b5f6a">${esc(i.brand_name)} · ${esc(i.size)} · ${esc(i.color)}</small></td>
+     <small style="color:#5b5f6a">${esc([i.brand_name, i.size !== "Única" && `Talla ${i.size}`, i.color !== "Único" && i.color].filter(Boolean).join(" · "))}</small></td>
      <td align="right" style="padding:8px 0;border-bottom:1px solid #e3e5e9">${cop(i.unit_price_cop * i.quantity)}</td></tr>`).join("");
   const customer = job.audience === "dueno"
     ? `<p><b>${esc(o.customer_name)}</b><br>${esc(o.customer_phone)}<br>${esc(o.address)}, ${esc(o.city)}, ${esc(o.department)}${o.notes ? `<br>Nota: ${esc(o.notes)}` : ""}</p>`
@@ -55,7 +55,8 @@ async function sendEmail(job: Job): Promise<Result> {
   const t = job.status === "pendiente" && job.note ? { subject: "Actualizamos tu pedido", body: "Estos son los datos actuales de tu pedido." } : TEXT[job.status];
   const title = owner ? (job.status === "pendiente" ? `Nuevo pedido #${n}` : `El cliente canceló el pedido #${n}`) : `${t.subject} #${n}`;
   const intro = owner ? (job.status === "pendiente" ? "Revísalo y apruébalo desde el panel." : "El stock ya fue repuesto.") : t.body;
-  const link = `${env("SITE_URL")}${owner ? "/admin/pedidos/" : "/pedido/"}${job.order.id}`;
+  // La dirección del panel es la de src/lib/paths.ts.
+  const link = `${env("SITE_URL")}${owner ? "/panel-administracion-b/pedidos/" : "/pedido/"}${job.order.id}`;
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     signal: AbortSignal.timeout(10000),

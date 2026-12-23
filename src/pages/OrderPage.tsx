@@ -5,7 +5,7 @@ import { fetchGuestOrder, fetchOrder } from "../lib/orders";
 import { useStore } from "../lib/store";
 import type { OrderStatus } from "../lib/types";
 import { errorText, supabase } from "../lib/supabase";
-import { cop, STATUS, useAsync, useTitle, waLink } from "../lib/util";
+import { describe, cop, STATUS, useAsync, useTitle, waLink } from "../lib/util";
 import { NotFound } from "./NotFound";
 
 const STEPS: OrderStatus[] = ["pendiente", "aprobado", "preparando", "enviado", "entregado"];
@@ -33,7 +33,7 @@ export function OrderPage() {
   if (!o && !session) return <Navigate to={`/ingresar?volver=/pedido/${encodeURIComponent(id)}`} replace />;
   if (!o) return <NotFound />;
 
-  const text = `Hola, soy ${o.customer_name}. Hice el pedido #${o.number} en B'ONE:\n${o.items.map((i) => `• ${i.quantity} × ${i.product_name} (${i.size}, ${i.color})`).join("\n")}\nTotal: ${cop(o.total_cop)}${o.shipping_cop === null ? " + envío por confirmar" : ""}`;
+  const text = `Hola, soy ${o.customer_name}. Hice el pedido #${o.number} en B'ONE:\n${o.items.map((i) => `• ${i.quantity} × ${i.product_name}${describe(i) && ` (${describe(i)})`}`).join("\n")}\nTotal: ${cop(o.total_cop)}${o.shipping_cop === null ? " + envío por confirmar" : ""}`;
   const cancel = async () => {
     if (!window.confirm(`¿Cancelar el pedido #${o.number}?`)) return;
     const { error } = await supabase.rpc(o.guest ? "cancel_guest_order" : "cancel_my_order", { p_order: o.id });

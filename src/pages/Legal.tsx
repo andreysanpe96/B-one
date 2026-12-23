@@ -14,7 +14,7 @@ export function Privacy() {
       <h1>Política de privacidad</h1><p className="muted">Versión {LEGAL_VERSION}</p>
       <h2>Responsable</h2><Seller />
       <h2>Qué datos usamos y para qué</h2>
-      <p>Nombre, correo, teléfono, dirección de entrega e historial de pedidos. Los usamos para crear tu cuenta si la quieres, gestionar y entregar tus pedidos, avisarte de su estado, atender reclamos y cumplir obligaciones legales. Si entras con una cuenta externa, como la de Google, recibimos de ese servicio tu nombre, correo y foto de perfil; no vemos tu contraseña. No usamos tus datos para publicidad sin una autorización aparte.</p>
+      <p>Nombre, tipo y número de documento, correo, teléfono, direcciones de entrega e historial de pedidos. Los usamos para crear tu cuenta si la quieres, gestionar, facturar y entregar tus pedidos, avisarte de su estado, atender reclamos y cumplir obligaciones legales. Si entras con una cuenta externa, como la de Google, recibimos de ese servicio tu nombre, correo y foto de perfil; no vemos tu contraseña. No usamos tus datos para publicidad sin una autorización aparte.</p>
       <h2>Con quién los compartimos</h2>
       <p>Con la transportadora que entrega tu pedido y con los proveedores que alojan la tienda y envían los avisos (Supabase, Cloudflare, Resend, Google y WhatsApp). Algunos guardan o procesan datos fuera de Colombia. No vendemos tus datos.</p>
       <h2>Tus derechos</h2>
@@ -22,7 +22,7 @@ export function Privacy() {
       <h2>Cuánto tiempo los conservamos</h2>
       <p>Mientras tengas cuenta y, para los pedidos con o sin cuenta, durante el tiempo que exijan las normas contables, tributarias y de consumo. Si pides sin cuenta, guardamos cerca de un día un código derivado de tu dirección IP para evitar abusos.</p>
       <h2>Almacenamiento en tu navegador</h2>
-      <p>Guardamos tu sesión y tu carrito para que la tienda funcione. No usamos cookies de publicidad ni de seguimiento.</p>
+      <p>Guardamos tu sesión y tu carrito para que la tienda funcione. Si compras sin cuenta y marcas la casilla, también guardamos en tu dispositivo tus datos de contacto y entrega, sin el documento; se borran si haces otro pedido sin marcarla. No usamos cookies de publicidad ni de seguimiento.</p>
     </article>
   );
 }

@@ -8,6 +8,8 @@ import { LEGAL_VERSION } from "./util";
 type CartItem = { variantId: string; quantity: number };
 /** `key` identifica el intento de compra: si se reintenta, el servidor devuelve el mismo pedido. */
 type Cart = { key: string; items: CartItem[] };
+/** Último producto agregado, para confirmarlo en pantalla. */
+type Notice = { at: number; name: string; detail: string; path: string | null | undefined; quantity: number; price: number };
 type Store = {
   session: Session | null; ready: boolean; hasAdminRole: boolean; needsConsent: boolean; consentGiven: () => void; settings: Settings | null;
   /** Fondos de la portada. */
@@ -16,6 +18,7 @@ type Store = {
   setQuantity: (variantId: string, quantity: number) => void;
   add: (variantId: string, quantity: number) => void;
   clearCart: () => void;
+  notice: Notice | null; announce: (n: Omit<Notice, "at"> | null) => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -41,6 +44,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [home, setHome] = useState(cachedHome);
   const [cart, setCart] = useState<Cart>(readCart);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
     must(supabase.from("store_settings").select("*").single()).then((s) => { setSettings(s as Settings); setHome(readHome((s as Settings).home)); }, () => {});
@@ -73,7 +77,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { key: crypto.randomUUID(), items: rest.filter((i) => i.quantity > 0) };
     });
     return {
-      session, settings, cart, home, setHome,
+      session, settings, cart, home, setHome, notice,
+      announce: (n) => setNotice(n && { ...n, at: Date.now() }),
       ready: sessionReady && (!uid || role?.uid === uid),
       hasAdminRole: !!uid && role?.uid === uid && role.admin,
       needsConsent: !!uid && role?.uid === uid && !role.consent,
@@ -83,7 +88,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       add: (id, q) => change(id, (old) => old + q),
       clearCart: () => setCart(empty()),
     };
-  }, [session, sessionReady, role, settings, cart, uid, home]);
+  }, [session, sessionReady, role, settings, cart, uid, home, notice]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
