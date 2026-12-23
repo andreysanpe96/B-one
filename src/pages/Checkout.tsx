@@ -17,7 +17,7 @@ export function Checkout() {
   const profile = useAsync(async () => uid ? must(supabase.from("profiles").select("full_name,phone").eq("id", uid).single()) : null, [uid]);
 
   if (!ready) return <Loading />;
-  if (!session) return <Navigate to="/ingresar?volver=/checkout" replace />;
+  // Con o sin cuenta. Sin cuenta se pide el correo y el servidor aplica límites más estrictos.
   if (cart.items.length === 0 && busy) return <Loading />; // pedido creado, redirigiendo
   if (cart.items.length === 0) return <Navigate to="/carrito" replace />;
   if (c.error) return <Failed error={c.error} retry={c.reload} />;
@@ -30,10 +30,10 @@ export function Checkout() {
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     try {
       // Se envían ids y cantidades. El total solo sirve para que el servidor avise si cambió algún precio.
-      const id = await must(supabase.rpc("create_order", {
+      const id = await must(supabase.rpc(session ? "create_order" : "create_guest_order", {
         p_key: cart.key,
         p_items: cart.items.map((i) => ({ variant_id: i.variantId, quantity: i.quantity })),
-        p_shipping: { name: f.name, phone: f.phone, department: f.department, city: f.city, address: f.address, notes: f.notes },
+        p_shipping: { name: f.name, phone: f.phone, department: f.department, city: f.city, address: f.address, notes: f.notes, ...(session ? {} : { email: f.email }) },
         p_terms_version: LEGAL_VERSION,
         p_expected_total: c.total,
       }));
@@ -47,10 +47,12 @@ export function Checkout() {
     <form className="page split" onSubmit={submit}>
       <div className="form">
         <h1>Confirmar pedido</h1>
+        {!session && <p>Puedes pedir sin crear una cuenta. ¿Ya tienes una? <Link to="/ingresar?volver=/checkout">Ingresar</Link></p>}
         <Message>{error}</Message>
         <fieldset className="form pair"><legend>Quién recibe</legend>
         <Field label="Nombre completo"><input name="name" required minLength={3} maxLength={120} autoComplete="name" defaultValue={profile.data?.full_name} /></Field>
         <Field label="Celular"><input name="phone" type="tel" required pattern="\+?[0-9 ]{7,20}" title="Solo números y espacios" autoComplete="tel" defaultValue={profile.data?.phone} /></Field>
+        {!session && <Field label="Correo"><input name="email" type="email" required maxLength={254} autoComplete="email" /></Field>}
         </fieldset>
         <fieldset className="form pair"><legend>Dónde lo entregamos</legend>
         <Field label="Departamento"><select name="department" required defaultValue=""><option value="" disabled>Elige</option>{DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}</select></Field>

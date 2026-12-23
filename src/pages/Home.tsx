@@ -116,7 +116,7 @@ function HowItWorks() {
         <li><h3>Haces tu pedido</h3><p>Eliges talla y color, y nos dejas la dirección. Reservamos los productos.</p></li>
         <li><h3>Lo revisamos</h3><p>Te avisamos cuando esté aprobado. Hasta entonces puedes cancelarlo sin costo.</p></li>
         <li><h3>Acordamos el pago</h3><p>Te escribimos para coordinar el pago y la entrega. En la tienda no se cobra en línea.</p></li>
-        <li><h3>Lo enviamos</h3><p>Ves el estado de tu pedido en tu cuenta hasta que lo recibes.</p></li>
+        <li><h3>Lo enviamos</h3><p>Ves el estado de tu pedido en tu cuenta, o en su enlace si pediste sin cuenta.</p></li>
       </ol>
     </section>
   );

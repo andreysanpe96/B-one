@@ -106,7 +106,7 @@ export function AdminOrder() {
           <button className="btn" disabled={busy} onClick={() => pay(true)}>Marcar como pagado</button>
         </> : <p>{ended ? "No hay nada por cobrar." : "Podrás marcar el pago cuando apruebes el pedido."}</p>}
         <h2>Cliente</h2>
-        <p><a href={`mailto:${o.customer_email}`}>{o.customer_email}</a><br />
+        <p><a href={`mailto:${o.customer_email}`}>{o.customer_email}</a>{o.guest && <small> Pidió sin cuenta</small>}<br />
           <a href={waLink(phone.length === 10 ? `57${phone}` : phone, `Hola ${o.customer_name}, te escribimos de B'ONE por tu pedido #${o.number}.`)} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a></p>
         <h2>Avisos</h2>
         <ul className="notices">{notices.data?.map((n) => <li key={n.id}>{n.channel === "email" ? "Correo" : "WhatsApp"} al {n.audience === "dueno" ? "dueño" : "cliente"}: <b>{n.status}</b>{n.last_error && <small>{n.last_error}</small>}</li>)}</ul>

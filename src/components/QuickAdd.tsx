@@ -5,7 +5,7 @@ import type { CatalogItem } from "../lib/types";
 import { compareSizes } from "../lib/util";
 import { Swatch } from "./Swatch";
 
-/** Precio, colores y compra desde la tarjeta: tocar una talla agrega una unidad. Las agotadas se ven con una X. */
+/** Precio, colores y compra desde la tarjeta: se elige la talla y el botón agrega una unidad. Las agotadas se ven con una X. */
 export function QuickAdd({ p, price, color, onColor }: { p: CatalogItem; price: ReactNode; color: string; onColor: (color: string) => void }) {
   const { add, setQuantity, cart } = useStore();
   // Un color sin ninguna talla disponible no se muestra.
@@ -13,17 +13,21 @@ export function QuickAdd({ p, price, color, onColor }: { p: CatalogItem; price: 
   const options = p.variants.filter((v) => v.active && inStock.has(v.color));
   const colors = [...new Map(options.map((v) => [v.color, v])).values()];
   const [last, setLast] = useState<{ id: string; full: boolean } | null>(null);
+  const [size, setSize] = useState("");
+  const [missing, setMissing] = useState(false);
 
   const sizes = options.filter((v) => v.color === color).sort((a, b) => compareSizes(a.size, b.size));
   const single = sizes.length === 1 && sizes[0].size === "Única";
   // "US" se escribe una sola vez, en el texto de arriba.
   const us = sizes.length > 0 && sizes.every((v) => v.size.startsWith("US "));
+  const chosen = sizes.length === 1 ? sizes[0] : sizes.find((v) => v.size === size && v.stock > 0);
   const inCart = (id: string) => cart.items.find((i) => i.variantId === id)?.quantity ?? 0;
   const units = last ? inCart(last.id) : 0;
-  const buy = (v: (typeof options)[number]) => {
-    const full = inCart(v.id) >= Math.min(maxUnits(p), v.stock);
-    if (!full) add(v.id, 1);
-    setLast({ id: v.id, full });
+  const buy = () => {
+    if (!chosen) return setMissing(true);
+    const full = inCart(chosen.id) >= Math.min(maxUnits(p), chosen.stock);
+    if (!full) add(chosen.id, 1);
+    setLast({ id: chosen.id, full });
   };
   return (
     <div className="quick">
@@ -31,17 +35,18 @@ export function QuickAdd({ p, price, color, onColor }: { p: CatalogItem; price: 
         {price}
         {colors.length === 1 && color !== "Único" && <span role="img" aria-label={`Color ${color}`} title={color}><Swatch hex={colors[0].color_hex} name={color} /></span>}
         {colors.length > 1 && <div className="tones" role="group" aria-label="Color">{colors.map((c) => (
-          <button key={c.color} type="button" aria-label={c.color} title={c.color} aria-pressed={c.color === color} onClick={() => { onColor(c.color); setLast(null); }}><Swatch hex={c.color_hex} name={c.color} /></button>))}</div>}
+          <button key={c.color} type="button" aria-label={c.color} title={c.color} aria-pressed={c.color === color} onClick={() => { onColor(c.color); setLast(null); setMissing(false); }}><Swatch hex={c.color_hex} name={c.color} /></button>))}</div>}
       </div>
       {sizes.length > 0 && <>
         <div className="hint">
-          <span role="status">{!last || units === 0 ? (single ? "Talla única" : `Toca tu talla${us ? " US" : ""}`) : last.full ? "No hay más unidades" : `${units} en el carrito`}</span>
+          <span role="status" className={missing ? "warn" : undefined}>{missing ? "Elige una talla" : !last || units === 0 ? (single ? "Talla única" : `Talla${us ? " US" : ""}`) : last.full ? "No hay más unidades" : `${units} en el carrito`}</span>
           {last && !last.full && units > 0 && <button type="button" className="link" onClick={() => { setQuantity(last.id, units - 1); setLast(null); }}>Deshacer</button>}
         </div>
-        {single ? <button type="button" className="btn small" aria-label={`Agregar al carrito: ${p.name}`} onClick={() => buy(sizes[0])}>Agregar</button> : (
-          <div className="options" role="group" aria-label="Agregar al carrito por talla">{sizes.map((v) => (
-            <button key={v.id} type="button" className={last?.id === v.id && units > 0 ? "on" : undefined} disabled={v.stock === 0}
-              aria-label={v.stock === 0 ? `Talla ${v.size}, agotada` : `Agregar talla ${v.size}`} onClick={() => buy(v)}>{us ? v.size.slice(3) : v.size}</button>))}</div>)}
+        {!single && (
+          <div className="options" role="group" aria-label="Talla">{sizes.map((v) => (
+            <button key={v.id} type="button" aria-pressed={v === chosen} disabled={v.stock === 0}
+              aria-label={`Talla ${v.size}${v.stock === 0 ? ", agotada" : ""}`} onClick={() => { setSize(v.size); setMissing(false); setLast(null); }}>{us ? v.size.slice(3) : v.size}</button>))}</div>)}
+        <button type="button" className="btn small" aria-label={`Agregar al carrito: ${p.name}`} onClick={buy}>Agregar</button>
       </>}
     </div>
   );

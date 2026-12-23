@@ -9,3 +9,11 @@ export async function fetchOrder(id: string): Promise<Order | null> {
   if (error) throw error;
   return data as Order | null;
 }
+
+/** Pedido hecho sin cuenta: se abre con su enlace privado. */
+export async function fetchGuestOrder(id: string): Promise<Order | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const { data, error } = await supabase.rpc("guest_order", { p_order: id });
+  if (error) throw error;
+  return data as Order | null;
+}
