@@ -6,6 +6,7 @@ import { supabase } from "../../lib/supabase";
 import { useTitle } from "../../lib/util";
 import { NotFound } from "../NotFound";
 import { AdminBrands, AdminCategories } from "./Brands";
+import { AdminFront } from "./Front";
 import { MfaGate } from "./Mfa";
 import { AdminOrder, AdminOrders } from "./Orders";
 import { AdminProduct } from "./ProductEditor";
@@ -24,6 +25,7 @@ export default function Admin() {
       <header className="top admin">
         <Link to="/"><Logo /></Link>
         <nav aria-label="Administración">
+          <NavLink to="/admin" end>Portada</NavLink>
           <NavLink to="/admin/pedidos">Pedidos</NavLink>
           <NavLink to="/admin/productos">Productos</NavLink>
           <NavLink to="/admin/marcas">Marcas</NavLink>
@@ -34,7 +36,7 @@ export default function Admin() {
       </header>
       <main>
         <Routes>
-          <Route index element={<Navigate to="pedidos" replace />} />
+          <Route index element={<AdminFront />} />
           <Route path="pedidos" element={<AdminOrders />} />
           <Route path="pedidos/:id" element={<AdminOrder />} />
           <Route path="productos" element={<AdminProducts />} />

@@ -3,6 +3,7 @@ import { Carousel } from "../components/Carousel";
 import { Mark } from "../components/Logo";
 import { Strip, Tiles } from "../components/Strip";
 import { Empty, Failed, Loading, ProductCard } from "../components/ui";
+import { backdrop, facesOf, type Shot } from "../lib/home";
 import { useStore } from "../lib/store";
 import { CARD, imageUrl, must, supabase } from "../lib/supabase";
 import type { Brand, CatalogItem, Category } from "../lib/types";
@@ -11,37 +12,24 @@ import { cop, useAsync, useTitle, waLink } from "../lib/util";
 const catalog = () => supabase.from("catalog").select(CARD).eq("active", true);
 
 async function load() {
-  const [brands, categories, latest, offers, photos] = await Promise.all([
+  const [brands, categories, latest, offers, shots] = await Promise.all([
     must(supabase.from("brands").select("*").eq("active", true).order("position").order("name")) as Promise<Brand[]>,
     must(supabase.from("categories").select("*").eq("active", true).order("position")) as Promise<Category[]>,
     must(catalog().order("created_at", { ascending: false }).limit(6)) as Promise<CatalogItem[]>,
     must(catalog().gt("discount_percent", 0).order("discount_percent", { ascending: false }).limit(12)) as Promise<CatalogItem[]>,
-    must(supabase.from("catalog").select("category_slug,image_path").eq("active", true).not("image_path", "is", null)
-      .order("created_at", { ascending: false })) as Promise<{ category_slug: string; image_path: string }[]>,
+    must(supabase.from("catalog").select("brand_id,category_slug,image_path,featured").eq("active", true)
+      .order("created_at", { ascending: false })) as Promise<Shot[]>,
   ]);
-  const products = await Promise.all(brands.map((b) => must(
-    supabase.from("catalog").select("image_path").eq("active", true).eq("brand_id", b.id)
-      .order("featured", { ascending: false }).order("created_at", { ascending: false }).limit(12)) as Promise<{ image_path: string | null }[]>));
-  return { brands, categories, latest, offers, photos, sections: brands.map((brand, i) => ({ brand, products: products[i] })) };
+  return { brands, categories, latest, offers, shots };
 }
 
 export function Home() {
   useTitle();
   const { data, error, reload } = useAsync(load, []);
-  const stocked = data?.sections.filter((s) => s.products.length > 0) ?? [];
-  const upcoming = data?.sections.filter((s) => s.products.length === 0) ?? [];
-  // Portada: una foto por marca con productos.
-  const faces = stocked.flatMap(({ brand, products }) => {
-    const path = products.find((p) => p.image_path)?.image_path;
-    return path ? [{ id: brand.id, name: brand.name, to: `/marca/${brand.slug}`, path }] : [];
-  });
-  // Categorías con productos; si se puede, con una foto que no esté ya en la portada.
-  const shown = new Set(faces.map((f) => f.path));
-  const categories = data?.categories.flatMap((c) => {
-    const own = data.photos.filter((p) => p.category_slug === c.slug);
-    const path = (own.find((p) => !shown.has(p.image_path)) ?? own[0])?.image_path;
-    return path ? [{ id: c.id, name: c.name, to: `/catalogo?categoria=${c.slug}`, path }] : [];
-  }) ?? [];
+  const { home } = useStore();
+  const upcoming = data?.brands.filter((b) => !data.shots.some((s) => s.brand_id === b.id)) ?? [];
+  const { brandFaces: faces, categoryFaces: categories } = facesOf(data?.brands ?? [], data?.categories.filter((c) => c.on_home) ?? [], data?.shots ?? []);
+  const top = backdrop(home.top, home.top.image ? imageUrl(home.top.image) : undefined);
   return (
     <>
       {!error && data?.brands.length !== 0 && (
@@ -53,7 +41,7 @@ export function Home() {
           ))}
         </nav>
       )}
-      <section className={faces.length > 0 ? "hero stripes cuts" : "hero stripes"}>
+      <section {...top} className={`hero ${top.className}${faces.length > 0 ? " cuts" : ""}`}>
         <div className="intro">
           <h1 aria-label="B'ONE"><Mark /><i />ONE</h1>
           <p>Ropa, calzado y accesorios de varias marcas, con envío a toda Colombia.</p>
@@ -85,7 +73,7 @@ export function Home() {
           {upcoming.length > 0 && (
             <section className="band soon" aria-labelledby="h-pronto">
               <h2 id="h-pronto">Marcas que llegan pronto</h2>
-              <ul>{upcoming.map(({ brand }) => <li key={brand.id}><b>{brand.name}</b>{brand.description && <span>{brand.description}</span>}</li>)}</ul>
+              <ul>{upcoming.map((brand) => <li key={brand.id}><b>{brand.name}</b>{brand.description && <span>{brand.description}</span>}</li>)}</ul>
             </section>
           )}
         </>
@@ -98,8 +86,10 @@ export function Home() {
 
 /** Los pasos y las respuestas resumen lo que dicen los Términos: si cambian allá, cambian aquí. */
 function HowItWorks() {
+  const { home: { steps } } = useStore();
+  const look = backdrop(steps, steps.image ? imageUrl(steps.image) : undefined);
   return (
-    <section className="band how stripes" aria-labelledby="h-pasos">
+    <section {...look} className={`band how ${look.className}`} aria-labelledby="h-pasos">
       <h2 id="h-pasos">Pides aquí y pagas cuando aprobamos tu pedido</h2>
       <ol>
         <li><h3>Haces tu pedido</h3><p>Eliges talla y color, y nos dejas la dirección. Reservamos los productos.</p></li>

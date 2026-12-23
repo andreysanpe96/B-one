@@ -1,7 +1,7 @@
 import { must, supabase } from "./supabase";
 
 /** Redibuja la imagen antes de subirla: reduce peso, elimina metadatos (GPS) y descarta archivos que no son imágenes. */
-export async function uploadImage(file: File, folder: "marcas" | "productos", max = 1600): Promise<string> {
+export async function uploadImage(file: File, folder: "marcas" | "productos" | "portada", max = 1600): Promise<string> {
   if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type)) throw { code: "P0001", message: "Usa una imagen JPG, PNG, WebP o AVIF." };
   if (file.size > 20 * 1024 * 1024) throw { code: "P0001", message: "La imagen supera 20 MB." };
   const bitmap = await createImageBitmap(file).catch(() => { throw { code: "P0001", message: "No pudimos leer esa imagen." }; });

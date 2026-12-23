@@ -1,5 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { readHome, type HomeStyle } from "./home";
 import { must, supabase } from "./supabase";
 import type { Settings } from "./types";
 import { LEGAL_VERSION } from "./util";
@@ -9,6 +10,8 @@ type CartItem = { variantId: string; quantity: number };
 type Cart = { key: string; items: CartItem[] };
 type Store = {
   session: Session | null; ready: boolean; hasAdminRole: boolean; needsConsent: boolean; consentGiven: () => void; settings: Settings | null;
+  /** Fondos de la portada. */
+  home: HomeStyle; setHome: (h: HomeStyle) => void;
   cart: Cart; count: number;
   setQuantity: (variantId: string, quantity: number) => void;
   add: (variantId: string, quantity: number) => void;
@@ -17,6 +20,9 @@ type Store = {
 
 const Ctx = createContext<Store | null>(null);
 const KEY = "bone-carrito";
+const HOME_KEY = "bone-portada";
+/** Últimos fondos vistos: evita que se vean los originales mientras cargan los guardados. */
+const cachedHome = () => { try { return readHome(JSON.parse(localStorage.getItem(HOME_KEY) ?? "null")); } catch { return readHome(null); } };
 const empty = (): Cart => ({ key: crypto.randomUUID(), items: [] });
 
 function readCart(): Cart {
@@ -33,10 +39,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [sessionReady, setSessionReady] = useState(false);
   const [role, setRole] = useState<{ uid: string; admin: boolean; consent: boolean } | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [home, setHome] = useState(cachedHome);
   const [cart, setCart] = useState<Cart>(readCart);
 
   useEffect(() => {
-    must(supabase.from("store_settings").select("*").single()).then((s) => setSettings(s as Settings), () => {});
+    must(supabase.from("store_settings").select("*").single()).then((s) => { setSettings(s as Settings); setHome(readHome((s as Settings).home)); }, () => {});
     const { data } = supabase.auth.onAuthStateChange((_e, s) => { setSession(s); setSessionReady(true); });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -55,6 +62,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch { /* sin almacenamiento */ } }, [cart]);
 
+  useEffect(() => { try { localStorage.setItem(HOME_KEY, JSON.stringify(home)); } catch { /* sin almacenamiento */ } }, [home]);
+
   const value = useMemo<Store>(() => {
     const change = (id: string, f: (q: number) => number) => setCart((c) => {
       const q = Math.min(500, f(c.items.find((i) => i.variantId === id)?.quantity ?? 0));
@@ -64,7 +73,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { key: crypto.randomUUID(), items: rest.filter((i) => i.quantity > 0) };
     });
     return {
-      session, settings, cart,
+      session, settings, cart, home, setHome,
       ready: sessionReady && (!uid || role?.uid === uid),
       hasAdminRole: !!uid && role?.uid === uid && role.admin,
       needsConsent: !!uid && role?.uid === uid && !role.consent,
@@ -74,7 +83,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       add: (id, q) => change(id, (old) => old + q),
       clearCart: () => setCart(empty()),
     };
-  }, [session, sessionReady, role, settings, cart, uid]);
+  }, [session, sessionReady, role, settings, cart, uid, home]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

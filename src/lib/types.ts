@@ -1,7 +1,7 @@
 import type { Section } from "./menu";
 
 export type Brand = { id: string; name: string; slug: string; description: string; logo_path: string | null; position: number; active: boolean };
-export type Category = { id: string; name: string; slug: string; position: number; active: boolean; section: Section | null };
+export type Category = { id: string; name: string; slug: string; position: number; active: boolean; section: Section | null; on_home: boolean };
 export type CatalogItem = {
   id: string; name: string; slug: string; price_cop: number; discount_percent: number; final_price_cop: number;
   featured: boolean; active: boolean; brand_id: string; brand_name: string; brand_slug: string;
@@ -20,7 +20,7 @@ export type Product = {
 };
 export type Settings = {
   whatsapp_number: string; contact_email: string; shipping_fee_cop: number | null; free_shipping_from_cop: number | null;
-  legal_name: string; tax_id: string; address: string;
+  legal_name: string; tax_id: string; address: string; home: unknown;
 };
 export type OrderStatus = "pendiente" | "aprobado" | "preparando" | "enviado" | "entregado" | "rechazado" | "cancelado";
 export type OrderItem = {

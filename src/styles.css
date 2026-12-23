@@ -45,13 +45,17 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 /* Carbón con rayas verticales, tomado del fondo del logo. */
 .stripes { background: repeating-linear-gradient(90deg, var(--coal) 0 clamp(10px, 1.6vw, 22px), var(--coal2) 0 clamp(20px, 3.2vw, 44px)); color: #fff; }
 .stripes :focus-visible { outline-color: #fff; }
+/* Fondos que se eligen en Administrar > Portada: --a y --b son los colores, --on el del texto y --off su contrario. */
+.fondo { background: var(--a); color: var(--on); } .fondo :focus-visible { outline-color: var(--on); }
+.fondo.rayas { background: repeating-linear-gradient(90deg, var(--a) 0 clamp(10px, 1.6vw, 22px), var(--b) 0 clamp(20px, 3.2vw, 44px)); }
+.fondo.foto { background: linear-gradient(rgb(20 20 21 / .62) 0 100%), var(--foto, none) center / cover #2a2a2b; }
 /* Portada: nombre a un lado y una foto por marca, cortadas con la inclinación del rayo del logo. */
 .hero { overflow: hidden; } .intro { display: grid; gap: 18px; align-content: center; justify-items: start; padding: 32px var(--pad); }
 .hero h1 { font-size: clamp(5.5rem, 25vw, 9rem); font-weight: 900; font-stretch: 100%; line-height: .69; letter-spacing: -.03em; margin: 0 0 8px; white-space: nowrap; }
 .hero .mark { display: inline-block; height: .69em; vertical-align: baseline; }
 .hero h1 i { display: inline-block; width: .15em; height: .27em; margin: 0 .03em 0 .05em; vertical-align: .42em; background: currentColor; clip-path: polygon(38% 0, 100% 0, 42% 100%, 0 100%); }
 .hero p { font-size: 1.125rem; line-height: 1.4; max-width: 34ch; text-wrap: balance; }
-.hero .btn { background: #fff; border-color: #fff; color: var(--ink); } .hero .btn:hover:not(:disabled) { background: transparent; color: #fff; }
+.hero .btn { background: var(--on); border-color: var(--on); color: var(--off); } .hero .btn:hover:not(:disabled) { background: transparent; color: var(--on); }
 /* Fotos en diagonal. .strip: portada, --n fotos a la vez, cada una montada sobre la anterior siguiendo el corte. .tiles: categorías. */
 .strip { --cut: 45px; --n: 3; --step: calc(100cqw / var(--n)); container-type: inline-size; position: relative; min-width: 0; height: 180px; clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); } .strip.n1 { --n: 1; } .strip.n2 { --n: 2; }
 .strip ul { display: flex; height: 100%; overflow: auto hidden; scrollbar-width: none; } .strip.moving ul { overflow: clip; }
@@ -92,7 +96,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .soon { display: grid; gap: 20px; } .soon ul { display: grid; gap: 16px 48px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 .soon b { display: block; font-size: 1.125rem; } .soon span { color: var(--soft); }
 .how { display: grid; gap: 36px; } .how > h2 { max-width: 16ch; font-size: clamp(2rem, 4.6vw, 3.5rem); }
-.how ol { display: grid; gap: 24px; } .how li { display: grid; gap: 4px; } .how h3 { font-size: 1.25rem; } .how p { max-width: 46ch; color: #d6d6d8; }
+.how ol { display: grid; gap: 24px; } .how li { display: grid; gap: 4px; } .how h3 { font-size: 1.25rem; } .how p { max-width: 46ch; opacity: .88; }
 .faq { display: grid; gap: 24px; } .faq > div { display: grid; gap: 12px; align-content: start; }
 details { border-bottom: 1px solid var(--line); } summary { cursor: pointer; padding: 14px 0; font-size: 1.125rem; font-weight: 650; } details p { padding: 0 0 18px; max-width: 60ch; }
 @media (min-width: 900px) {
@@ -204,9 +208,9 @@ legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 /* El pie queda al fondo de la ventana aunque la página tenga poco contenido. */
 #root:has(> footer) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; } #root > footer { margin-top: auto; }
 /* Lo que asome bajo el pie (rebote al desplazarse) es del mismo color que el pie. */
-html:has(#root > footer) { background: var(--coal); }
-.foot { display: grid; gap: 24px 56px; padding: 40px var(--pad); background: var(--coal); color: #fff; } .foot .logo { color: #fff; height: 56px; }
-.foot nav { display: grid; gap: 4px; align-content: start; } .foot a { padding: 4px 0; } .foot nav a { text-decoration: none; } .foot nav a:hover { text-decoration: underline; } .foot :focus-visible { outline-color: #fff; }
+html:has(#root > footer) { background: var(--foot, var(--coal)); }
+.foot { display: grid; gap: 24px 56px; padding: 40px var(--pad); } .foot .logo { color: inherit; height: 56px; }
+.foot nav { display: grid; gap: 4px; align-content: start; } .foot a { padding: 4px 0; } .foot nav a { text-decoration: none; } .foot nav a:hover { text-decoration: underline; }
 @media (min-width: 700px) { .foot { grid-template-columns: auto 1fr auto auto; } }
 @media (max-width: 599px) { .top:not(.admin) nav { width: 100%; justify-content: space-between; gap: 4px 10px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .carousel ul { scroll-behavior: auto; } .card > a:hover .pic, :is(.strip, .tiles) a:hover img { transform: none; } }
@@ -259,3 +263,12 @@ html:has(#root > footer) { background: var(--coal); }
   .editor .field :is(input:not([type=color]), select, textarea) { min-height: 36px; font-size: .9375rem; } .editor .photos { grid-template-columns: repeat(2, 1fr); }
 }
 .found { display: grid; gap: 10px; } .found li { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; } .found li > span { flex: 1 1 160px; } .found small { display: block; } .found select { min-height: 40px; padding: 6px; border: 1px solid #8a8a8e; border-radius: 4px; background: #fff; max-width: 100%; }
+
+/* Administrar > Portada */
+.front { display: flex; flex-direction: column; gap: 16px; padding-bottom: 0; } .front > .savebar { position: sticky; margin: 0 calc(var(--pad) * -1); padding: 10px var(--pad); border-top: 1px solid var(--line); } .front .pagehead { margin: 0; } .front h2 { margin-top: 8px; }
+.backs { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.backs fieldset { display: grid; gap: 12px; align-content: start; justify-items: start; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 6px; } .backs legend { float: left; width: 100%; font-weight: 650; } .backs legend + * { clear: both; }
+.sample { display: flex; align-items: center; gap: 14px; width: 100%; height: 120px; padding: 16px; border-radius: 4px; border: 1px solid var(--line); } .sample .mark { height: 56px; }
+.page .backs .chips { padding: 0; } .backs .upload { width: 100%; }
+.inks { display: flex; flex-wrap: wrap; gap: 10px 20px; } .inks label { display: flex; align-items: center; gap: 8px; } .inks input { width: 52px; height: 40px; padding: 2px; border: 1px solid #8a8a8e; border-radius: 4px; background: #fff; }
+.picks { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); } .picks label { align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; } .picks label:has(:checked) { border-color: var(--ink); } .picks .check input { margin: 0; } .picks .pic { flex: none; width: 48px; height: 48px; aspect-ratio: 1; border-radius: 4px; } .picks .pic.none .mark { width: 20px; } .picks small { display: block; font-size: .8125rem; line-height: 1.3; }

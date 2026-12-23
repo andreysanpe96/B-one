@@ -1,9 +1,8 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { Chevron } from "./Chevron";
 import { Link } from "react-router-dom";
+import type { Face } from "../lib/home";
 import { imageUrl } from "../lib/supabase";
-
-export type Face = { id: string; name: string; to: string; path: string };
 
 const SECONDS = 5;
 

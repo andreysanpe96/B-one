@@ -1,12 +1,17 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ConsentGate } from "./ConsentGate";
+import { backdrop } from "../lib/home";
 import { useStore } from "../lib/store";
+import { imageUrl } from "../lib/supabase";
 import { Logo } from "./Logo";
 import { Menu } from "./Menu";
 
 export function Layout() {
-  const { count, session, hasAdminRole, needsConsent, settings } = useStore();
+  const { count, session, hasAdminRole, needsConsent, settings, home } = useStore();
+  const foot = backdrop(home.foot, home.foot.image ? imageUrl(home.foot.image) : undefined);
+  // El navegador muestra este color al pasarse del final de la página.
+  useEffect(() => { document.documentElement.style.setProperty("--foot", home.foot.a); }, [home.foot.a]);
   const legal = ["/terminos", "/privacidad"].includes(useLocation().pathname);
   const [q, setQ] = useState("");
   const go = useNavigate();
@@ -28,7 +33,7 @@ export function Layout() {
       </header>
       <Menu />
       <main id="contenido">{needsConsent && !legal ? <ConsentGate /> : <Outlet />}</main>
-      <footer className="foot">
+      <footer {...foot} className={`foot ${foot.className}`}>
         <Logo />
         <p>Envíos a toda Colombia.{settings?.contact_email && <><br /><a href={`mailto:${settings.contact_email}`}>{settings.contact_email}</a></>}</p>
         <nav aria-label="Tienda"><Link to="/catalogo">Catálogo</Link><Link to={session ? "/cuenta" : "/ingresar"}>{session ? "Mis pedidos" : "Ingresar"}</Link></nav>
