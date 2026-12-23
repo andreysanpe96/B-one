@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Mark } from "../../components/Logo";
 import { Tiles } from "../../components/Strip";
 import { Failed, Loading, Message, Picture } from "../../components/ui";
-import { backdrop, DEFAULT_HOME, facesOf, PARTS, readHome, textOn, type Backdrop, type HomeStyle, type Part, type Shot } from "../../lib/home";
+import { backdrop, DEFAULT_HOME, facesOf, PARTS, PHOTO_HINTS, readHome, textOn, type Backdrop, type HomeStyle, type Part, type Shot } from "../../lib/home";
 import { useStore } from "../../lib/store";
 import { errorText, imageUrl, must, supabase } from "../../lib/supabase";
 import type { Brand, Category } from "../../lib/types";
@@ -92,8 +92,9 @@ function Front({ data, saved, onEdit: edited, onSaved }: { data: Data; saved: bo
             <div {...look} className={`sample ${look.className}`} aria-hidden="true"><Mark /><span>Así se lee el texto</span></div>
             <div className="chips" role="group" aria-label="Tipo de fondo">{KINDS.map(([k, t]) => <button key={k} type="button" aria-pressed={bg.kind === k} onClick={() => edit(p, { kind: k })}>{t}</button>)}</div>
             {bg.kind === "foto"
-              ? <label className="upload"><span>{photo(p) ? "Cambiar foto" : "Elegir foto"}</span><small>Mejor horizontal</small>
+              ? <><label className="upload"><span>{photo(p) ? "Cambiar foto" : "Elegir foto"}</span><small>{PHOTO_HINTS[p].size}</small>
                   <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(e) => { choose(p, e.target.files?.[0]); e.target.value = ""; }} /></label>
+                <small><b>Medidas: {PHOTO_HINTS[p].size}</b> (ancho × alto), en JPG, PNG o WebP de hasta 20 MB. {PHOTO_HINTS[p].tip}</small></>
               : <div className="inks">
                   <label><input type="color" value={bg.a} onChange={(e) => edit(p, { a: e.target.value })} /><span>{bg.kind === "rayas" ? "Raya 1" : "Color"}</span></label>
                   {bg.kind === "rayas" && <label><input type="color" value={bg.b} onChange={(e) => edit(p, { b: e.target.value })} /><span>Raya 2</span></label>}

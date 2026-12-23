@@ -4,6 +4,12 @@ import type { Brand, Category } from "./types";
 /** Fondo de una parte de la portada: rayas de dos colores, un color liso o una foto oscurecida. */
 export type Backdrop = { kind: "rayas" | "liso" | "foto"; a: string; b: string; image: string | null };
 export const PARTS = { top: "Arriba, detrás de B'ONE", steps: "Abajo, detrás de “Pides aquí y pagas”", foot: "Pie de página" } as const;
+/** Medidas recomendadas de la foto, según el espacio que ocupa cada parte en computador y en celular. */
+export const PHOTO_HINTS = {
+  top: { size: "2000 × 600 px", tip: "Deja lo importante un poco a la izquierda del centro: en computador, las fotos de las marcas tapan la mitad derecha, y en celular se recortan los lados." },
+  steps: { size: "2000 × 800 px", tip: "Deja lo importante en el centro: en celular se recortan los lados." },
+  foot: { size: "2000 × 400 px", tip: "Deja lo importante en el centro: en celular se recortan los lados." },
+} as const;
 export type Part = keyof typeof PARTS;
 export type HomeStyle = Record<Part, Backdrop>;
 
