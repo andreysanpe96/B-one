@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Empty, Failed, Field, Loading, Message, Picture } from "../../components/ui";
+import { SECTIONS } from "../../lib/menu";
 import { errorText, must, supabase } from "../../lib/supabase";
 import type { Brand, Category } from "../../lib/types";
 import { removeImage, uploadImage } from "../../lib/upload";
@@ -78,13 +79,14 @@ export function AdminCategories() {
   return (
     <div className="page narrow">
       <h1>Categorías</h1>
+      <p className="muted">El grupo define en qué parte del menú superior aparece cada una.</p>
       <Message>{msg}</Message>
       <form className="inline" onSubmit={add}><Field label="Nueva categoría"><input name="name" required maxLength={60} /></Field><button className="btn">Agregar</button></form>
       {error ? <Failed error={error} retry={reload} /> : !data ? <Loading /> :
         <ul className="rows plain">{data.map((c) => (
           <li key={c.id}><b>{c.name}</b>
             <label className="check"><input type="checkbox" checked={c.active} onChange={(e) => run(supabase.from("categories").update({ active: e.target.checked }).eq("id", c.id))} /><span>Visible</span></label>
-            <label className="check"><input type="checkbox" checked={c.accessory} onChange={(e) => run(supabase.from("categories").update({ accessory: e.target.checked }).eq("id", c.id))} /><span>Accesorio</span></label>
+            <select aria-label={`Grupo de ${c.name} en el menú`} value={c.section ?? ""} onChange={(e) => run(supabase.from("categories").update({ section: e.target.value || null }).eq("id", c.id))}><option value="">Sin grupo</option>{Object.entries(SECTIONS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
             <button className="link" onClick={() => window.confirm(`¿Borrar ${c.name}?`) && run(supabase.from("categories").delete().eq("id", c.id))}>Borrar</button></li>))}</ul>}
     </div>
   );

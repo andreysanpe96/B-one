@@ -1,5 +1,7 @@
+import type { Section } from "./menu";
+
 export type Brand = { id: string; name: string; slug: string; description: string; logo_path: string | null; position: number; active: boolean };
-export type Category = { id: string; name: string; slug: string; position: number; active: boolean; accessory: boolean };
+export type Category = { id: string; name: string; slug: string; position: number; active: boolean; section: Section | null };
 export type CatalogItem = {
   id: string; name: string; slug: string; price_cop: number; discount_percent: number; final_price_cop: number;
   featured: boolean; active: boolean; brand_id: string; brand_name: string; brand_slug: string;

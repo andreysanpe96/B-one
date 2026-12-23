@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Empty, Failed, Loading, Picture, ProductCard } from "../components/ui";
 import { anyOf, countBy, FACETS, GENDERS, has, unique, type Facet, type IndexItem, type Selection } from "../lib/facets";
+import { catalogTitle } from "../lib/menu";
 import { CARD, must, supabase } from "../lib/supabase";
 import type { Brand, CatalogItem, Category } from "../lib/types";
 import { compareSizes, likeTerm, useAsync, useTitle } from "../lib/util";
@@ -43,6 +44,7 @@ export function Catalog() {
   const q = get("q");
   const sel = Object.fromEntries(FACETS.map((f) => [f, params.getAll(f).filter(Boolean)])) as Selection;
   if (brandParam) sel.marca = [brandParam];
+  const sale = get("oferta") !== "";
   const [open, setOpen] = useState(false);
   const sortKey = (get("orden") in SORT ? get("orden") : "nuevos") as keyof typeof SORT;
   const page = Math.min(200, Math.max(1, Math.floor(Number(get("pagina"))) || 1));
@@ -61,8 +63,9 @@ export function Catalog() {
       .eq("active", true).eq("variants.active", true).gt("variants.stock", 0);
     if (brandParam) query = query.eq("brand_slug", brandParam);
     if (q.trim()) query = query.ilike("search_text", likeTerm(q));
+    if (sale) query = query.gt("discount_percent", 0);
     return await must(query.limit(1000)) as unknown as IndexItem[];
-  }, [brandParam, q]);
+  }, [brandParam, q, sale]);
 
   const list = useAsync(async () => {
     // Talla y color se buscan en una misma variante con stock: "M" y "Negro" exige que haya M en negro.
@@ -75,17 +78,15 @@ export function Catalog() {
     if (sel.talla.length) query = query.filter("match.size", "ilike(any)", anyOf(sel.talla));
     if (sel.color.length) query = query.filter("match.color", "ilike(any)", anyOf(sel.color));
     if (q.trim()) query = query.ilike("search_text", likeTerm(q));
+    if (sale) query = query.gt("discount_percent", 0);
     const s = SORT[sortKey];
     const { data, error, count } = await query.order(s.col, { ascending: s.asc }).order("id").range((page - 1) * PAGE, page * PAGE - 1);
     if (error) throw error;
     return { items: data as unknown as CatalogItem[], count: count ?? 0 };
-  }, [JSON.stringify(sel), q, sortKey, page]);
+  }, [JSON.stringify(sel), q, sale, sortKey, page]);
 
   const current = meta.data?.brands.find((b) => b.slug === brandParam);
-  const picked = meta.data?.categories.filter((c) => sel.categoria.includes(c.slug)) ?? [];
-  const section = picked.length > 1 && picked.every((c) => c.accessory) ? "Accesorios"
-    : picked.length === 0 && sel.genero.includes("mujer") !== sel.genero.includes("hombre") ? (sel.genero.includes("mujer") ? "Mujer" : "Hombre") : "";
-  const title = current?.name ?? (q ? `Resultados para “${q}”` : (sel.categoria.length === 1 && meta.data?.categories.find((c) => c.slug === sel.categoria[0])?.name || section || "Catálogo"));
+  const title = current?.name ?? (q ? `Resultados para “${q}”` : catalogTitle(params.toString(), meta.data?.categories ?? []));
   useTitle(title);
   if (brandParam && meta.data && !current) return <NotFound />;
 
@@ -93,7 +94,7 @@ export function Catalog() {
   const pick = (f: Facet, values: string[]) => setParams((p) => { const n = new URLSearchParams(p); n.delete(f); n.delete("pagina"); values.forEach((v) => n.append(f, v)); return n; });
   const clear = () => setParams({});
   const active = FACETS.reduce((n, f) => n + (f === "marca" && brandParam ? 0 : sel[f].length), 0);
-  const filtered = active > 0 || !!q;
+  const filtered = active > 0 || !!q || sale;
   const items = index.data ?? [];
   // Solo opciones con productos, más las que ya estén elegidas. El género se muestra siempre completo.
   const options = (f: Facet, all: [string, string][]): Option[] => {
