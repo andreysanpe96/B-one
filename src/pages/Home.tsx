@@ -20,7 +20,12 @@ async function load() {
     must(supabase.from("catalog").select("brand_id,category_slug,image_path,featured").eq("active", true)
       .order("created_at", { ascending: false })) as Promise<Shot[]>,
   ]);
-  return { brands, categories, latest, offers, shots };
+  // Una fila por cada categoría elegida en Administrar > Portada que tenga productos.
+  const rows = (await Promise.all(categories.filter((c) => c.home_products).map(async (category) => ({
+    category, products: await must(catalog().eq("category_slug", category.slug)
+      .order("featured", { ascending: false }).order("created_at", { ascending: false }).limit(12)) as CatalogItem[],
+  })))).filter((r) => r.products.length > 0);
+  return { brands, categories, latest, offers, shots, rows };
 }
 
 export function Home() {
@@ -64,6 +69,12 @@ export function Home() {
               <div className="grid">{data.latest.map((p) => <ProductCard key={p.id} p={p} />)}</div>
             </section>
           )}
+          {data.rows.map(({ category: c, products }) => (
+            <section className="band row" key={c.id} aria-labelledby={`c-${c.slug}`}>
+              <div className="bandhead"><h2 id={`c-${c.slug}`}>{c.name}</h2><Link to={`/catalogo?categoria=${c.slug}`} aria-label={`Ver todo en ${c.name}`}>Ver todo</Link></div>
+              <Carousel items={products} label={`Productos de ${c.name}`} />
+            </section>
+          ))}
           {data.offers.length > 0 && (
             <section className="band fog" aria-labelledby="h-ofertas">
               <div className="bandhead"><h2 id="h-ofertas">Con descuento</h2></div>

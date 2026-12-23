@@ -36,6 +36,7 @@ function Front({ data, saved, onEdit: edited, onSaved }: { data: Data; saved: bo
   const [draft, setDraft] = useState(data.home);
   const [files, setFiles] = useState<Partial<Record<Part, { file: File; url: string }>>>({});
   const [on, setOn] = useState(() => new Set(data.categories.filter((c) => c.on_home).map((c) => c.id)));
+  const [rows, setRows] = useState(() => new Set(data.categories.filter((c) => c.home_products).map((c) => c.id)));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const onEdit = () => { setMsg(""); edited(); };
@@ -44,6 +45,8 @@ function Front({ data, saved, onEdit: edited, onSaved }: { data: Data; saved: bo
 
   const { categoryFaces } = facesOf(data.brands, data.categories, data.shots);
   const shown = categoryFaces.filter((f) => on.has(f.id));
+  const flip = (set: typeof setOn, id: string) => { set((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; }); onEdit(); };
+  const productsOf = (c: Category) => data.shots.filter((s) => s.category_slug === c.slug);
   const edit = (p: Part, x: Partial<Backdrop>) => { setDraft((d) => ({ ...d, [p]: { ...d[p], ...x } })); onEdit(); };
   const photo = (p: Part) => files[p]?.url ?? (draft[p].image ? imageUrl(draft[p].image) : undefined);
   const choose = (p: Part, file?: File) => {
@@ -67,8 +70,10 @@ function Front({ data, saved, onEdit: edited, onSaved }: { data: Data; saved: bo
       // Desde aquí las fotos nuevas ya están en uso.
       uploaded.length = 0;
       setHome(home);
-      const ids = (v: boolean) => data.categories.filter((c) => c.on_home !== v && on.has(c.id) === v).map((c) => c.id);
-      for (const v of [true, false]) if (ids(v).length) await must(supabase.from("categories").update({ on_home: v }).in("id", ids(v)).select("id"));
+      for (const [field, chosen] of [["on_home", on], ["home_products", rows]] as const) for (const v of [true, false]) {
+        const ids = data.categories.filter((c) => c[field] !== v && chosen.has(c.id) === v).map((c) => c.id);
+        if (ids.length) await must(supabase.from("categories").update({ [field]: v }).in("id", ids).select("id"));
+      }
       const kept = parts.map((p) => home[p].image);
       for (const p of parts) { const old = data.home[p].image; if (old && !kept.includes(old)) await removeImage(old); }
       onSaved();
@@ -104,15 +109,30 @@ function Front({ data, saved, onEdit: edited, onSaved }: { data: Data; saved: bo
           </fieldset>);
       })}</div>
 
-      <h2>Categorías en la portada</h2>
+      <h2>Compra por categoría</h2>
+      <p className="muted">Los accesos con foto que van debajo de B'ONE.</p>
       <ul className="picks">{data.categories.map((c) => {
         const face = categoryFaces.find((f) => f.id === c.id);
         return (
-          <li key={c.id}><label className="check"><input type="checkbox" checked={on.has(c.id)} onChange={() => { setOn((s) => { const n = new Set(s); if (!n.delete(c.id)) n.add(c.id); return n; }); onEdit(); }} />
+          <li key={c.id}><label className="check"><input type="checkbox" checked={on.has(c.id)} onChange={() => flip(setOn, c.id)} />
             <Picture path={face?.path} alt="" /><span>{c.name}{!face && <small>Saldrá cuando tenga un producto con foto</small>}</span></label></li>);
       })}</ul>
       <h3>Vista previa</h3>
       {shown.length > 0 ? <div inert><Tiles faces={shown} /></div> : <p className="muted">Sin categorías, esta sección no aparece en la portada.</p>}
+
+      <h2>Categorías con sus productos</h2>
+      <p className="muted">Cada una que marques muestra una fila con sus productos, después de “Lo más nuevo”. Salen hasta 12: primero los que tienen marcado “Primero en su marca” y luego los más recientes.</p>
+      <ul className="picks">{data.categories.map((c) => {
+        const n = productsOf(c).length;
+        return (
+          <li key={c.id}><label className="check"><input type="checkbox" checked={rows.has(c.id)} onChange={() => flip(setRows, c.id)} />
+            <span>{c.name}<small>{n === 0 ? "Saldrá cuando tenga productos" : n === 1 ? "1 producto" : `${n} productos`}</small></span></label></li>);
+      })}</ul>
+      <h3>Vista previa</h3>
+      {data.categories.some((c) => rows.has(c.id) && productsOf(c).length > 0)
+        ? <ul className="rowsample">{data.categories.filter((c) => rows.has(c.id) && productsOf(c).length > 0).map((c) => (
+            <li key={c.id}><b>{c.name}</b><div>{[...productsOf(c)].sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, 12).map((s, i) => <Picture key={i} path={s.image_path} alt="" />)}</div></li>))}</ul>
+        : <p className="muted">Marca una categoría para ver cómo quedaría.</p>}
 
       <div className="savebar">{msg && <p className="warn" role="alert">{msg}</p>}<button type="button" className="btn" disabled={busy} onClick={save}>{busy ? "Guardando…" : "Guardar portada"}</button></div>
     </div>

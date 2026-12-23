@@ -264,6 +264,8 @@ html:has(#root > footer) { background: var(--foot, var(--coal)); }
 }
 .found { display: grid; gap: 10px; } .found li { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; } .found li > span { flex: 1 1 160px; } .found small { display: block; } .found select { min-height: 40px; padding: 6px; border: 1px solid #8a8a8e; border-radius: 4px; background: #fff; max-width: 100%; }
 
+.band.row { padding-block: clamp(20px, 3vw, 40px); } .band.row .bandhead { margin-bottom: 16px; } .band:has(+ .row) { padding-bottom: clamp(20px, 3vw, 40px); }
+
 /* Administrar > Portada */
 .front { display: flex; flex-direction: column; gap: 16px; padding-bottom: 0; } .front > .savebar { position: sticky; margin: 0 calc(var(--pad) * -1); padding: 10px var(--pad); border-top: 1px solid var(--line); } .front .pagehead { margin: 0; } .front h2 { margin-top: 8px; }
 .backs { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
@@ -272,3 +274,4 @@ html:has(#root > footer) { background: var(--foot, var(--coal)); }
 .page .backs .chips { padding: 0; } .backs .upload { width: 100%; }
 .inks { display: flex; flex-wrap: wrap; gap: 10px 20px; } .inks label { display: flex; align-items: center; gap: 8px; } .inks input { width: 52px; height: 40px; padding: 2px; border: 1px solid #8a8a8e; border-radius: 4px; background: #fff; }
 .picks { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); } .picks label { align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; } .picks label:has(:checked) { border-color: var(--ink); } .picks .check input { margin: 0; } .picks .pic { flex: none; width: 48px; height: 48px; aspect-ratio: 1; border-radius: 4px; } .picks .pic.none .mark { width: 20px; } .picks small { display: block; font-size: .8125rem; line-height: 1.3; }
+.rowsample { display: grid; gap: 14px; } .rowsample li { display: grid; gap: 6px; } .rowsample div { display: flex; gap: 8px; overflow-x: auto; } .rowsample .pic { flex: none; width: 84px; height: 92px; aspect-ratio: auto; border: 1px solid var(--line); border-radius: 4px; }

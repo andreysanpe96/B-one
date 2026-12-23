@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { buildMenu, catalogTitle, currentTab } from "./menu";
 import type { Category } from "./types";
 
-const c = (slug: string, name: string, section: Category["section"]): Category => ({ id: slug, slug, name, section, position: 0, active: true, on_home: true });
+const c = (slug: string, name: string, section: Category["section"]): Category => ({ id: slug, slug, name, section, position: 0, active: true, on_home: true, home_products: false });
 const cats = [c("camisetas", "Camisetas", "superiores"), c("busos", "Busos", "superiores"), c("jeans", "Jeans", "inferiores"), c("gorras", "Gorras", "accesorios"), c("relojes", "Relojes", "accesorios"), c("otros", "Otros", null)];
 
 test("arma pestañas, grupos sin vacíos y categorías sueltas", () => {
