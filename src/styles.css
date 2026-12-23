@@ -223,7 +223,7 @@ html:has(#root > footer) { background: var(--coal); }
   .tabs { justify-content: center; }
   .drop { position: absolute; top: 100%; min-width: 280px; padding: 20px 0; border: 1px solid var(--line); border-top: 0; } .drop a, .drop button { padding: 11px 28px; }
   .branch { position: relative; } .branch svg, .branch [aria-expanded=true] svg { transform: none; } .branch [aria-expanded=true] { background: var(--fog); }
-  .fly { position: absolute; left: 100%; top: -21px; min-width: 240px; padding: 20px 0; background: #fff; border: 1px solid var(--line); }
+  .fly { position: absolute; left: 100%; top: -21px; min-width: 250px; padding: 20px 0; background: #fff; border: 1px solid var(--line); }
 }
 @media (max-width: 899px) { .drop { left: 0 !important; } }
 .rows.plain select { min-height: 40px; padding: 6px 8px; border: 1px solid #8a8a8e; border-radius: 4px; background: #fff; }
