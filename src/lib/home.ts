@@ -51,7 +51,7 @@ export function backdrop(bg: Backdrop, url?: string): { className: string; style
   return { className: `fondo ${bg.kind}`, style: { "--a": bg.a, "--b": bg.b, "--on": on, "--off": off, ...(bg.kind === "foto" && url ? { "--foto": `url("${url}")` } : {}) } as CSSProperties };
 }
 
-export type Face = { id: string; name: string; to: string; path: string };
+export type Face = { id: string; name: string; to: string; path: string; logo?: string | null };
 export type Shot = { brand_id: string; category_slug: string; image_path: string | null; featured: boolean };
 
 /** Fotos de la portada: una por marca y una por categoría, a partir de los productos del más nuevo al más antiguo. */
@@ -59,7 +59,7 @@ export function facesOf(brands: Brand[], categories: Category[], shots: Shot[]) 
   const brandFaces = brands.flatMap((b): Face[] => {
     const own = shots.filter((s) => s.brand_id === b.id && s.image_path);
     const path = (own.find((s) => s.featured) ?? own[0])?.image_path;
-    return path ? [{ id: b.id, name: b.name, to: `/marca/${b.slug}`, path }] : [];
+    return path ? [{ id: b.id, name: b.name, to: `/marca/${b.slug}`, path, logo: b.logo_path }] : [];
   });
   // Si se puede, con una foto que no esté ya entre las marcas.
   const used = new Set(brandFaces.map((f) => f.path));

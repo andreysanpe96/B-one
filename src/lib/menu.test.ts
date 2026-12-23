@@ -12,6 +12,12 @@ test("arma pestañas, grupos sin vacíos y categorías sueltas", () => {
   expect(m[1].links.map((l) => l.label)).toEqual(["Otros", "Ver todo hombre"]);
   expect(m[2].groups[0].links[1].to).toBe("/catalogo?genero=mujer&genero=unisex&categoria=camisetas");
 });
+test("marcas va antes de sale y solo si hay marcas", () => {
+  const m = buildMenu(cats, [{ name: "Diesel", slug: "diesel" }]);
+  expect(m.slice(-2).map((t) => t.label)).toEqual(["Marcas", "Sale"]);
+  expect(m.at(-2)!.links).toEqual([{ label: "Diesel", to: "/marca/diesel" }]);
+  expect(currentTab("/marca/diesel", "", cats)).toBe("marcas");
+});
 test("título y pestaña actual", () => {
   const at = (s: string) => [catalogTitle(s, cats), currentTab("/catalogo", s, cats)];
   expect(at("?genero=hombre&genero=unisex&categoria=camisetas")).toEqual(["Camisetas para hombre", "hombre"]);

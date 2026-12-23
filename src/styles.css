@@ -57,7 +57,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .hero p { font-size: 1.125rem; line-height: 1.4; max-width: 34ch; text-wrap: balance; }
 .hero .btn { background: var(--on); border-color: var(--on); color: var(--off); } .hero .btn:hover:not(:disabled) { background: transparent; color: var(--on); }
 /* Fotos en diagonal. .strip: portada, --n fotos a la vez, cada una montada sobre la anterior siguiendo el corte. .tiles: categorías. */
-.strip { --cut: 45px; --n: 3; --step: calc(100cqw / var(--n)); container-type: inline-size; position: relative; min-width: 0; height: 180px; clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); } .strip.n1 { --n: 1; } .strip.n2 { --n: 2; }
+.strip { --cut: 45px; --n: 2; --step: calc(100cqw / var(--n)); container-type: inline-size; position: relative; min-width: 0; height: 200px; clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); } .strip.n1 { --n: 1; }
 .strip ul { display: flex; height: 100%; overflow: auto hidden; scrollbar-width: none; } .strip.moving ul { overflow: clip; }
 .strip li { flex: 0 0 calc(var(--step) + var(--cut) - 8px); } .strip li + li { margin-left: calc(8px - var(--cut)); }
 .strip:not(.moving) li:last-child { flex-basis: var(--step); clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); }
@@ -67,25 +67,20 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 :is(.strip, .tiles) span { position: absolute; inset: auto 0 0; padding: 7px calc(var(--cut) + 4px) 7px calc(var(--cut) * .3 + 10px); background: var(--ink); font-size: .875rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :is(.strip, .tiles) a:hover span { text-decoration: underline; } :is(.strip, .tiles) a:focus-visible { outline: 0; } :is(.strip, .tiles) a:focus-visible span { background: #fff; color: var(--ink); }
 .band.cats { padding-block: clamp(20px, 3vw, 36px); }
+/* Nombre y, en las marcas, su logo sobre blanco. */
+:is(.strip, .tiles) span b { font-weight: inherit; overflow: hidden; text-overflow: ellipsis; }
+.strip span { display: flex; align-items: center; gap: 8px; min-height: 46px; } .strip span i { flex: none; display: grid; place-items: center; width: 34px; height: 28px; padding: 3px; border-radius: 4px; background: #fff; } .strip span i img, .strip a:hover span i img { width: 100%; height: 100%; min-height: 0; object-fit: contain; object-position: center; transform: none; }
 .tiles { --cut: 18px; --c: var(--s); overflow: hidden; border: 1px solid var(--ink); border-radius: 6px; background: var(--ink); }
 .tiles ul { display: flex; flex-wrap: wrap; row-gap: 4px; margin: 0 calc(var(--cut) * -1) 0 -4px; }
 .tiles li { flex: 1 0 calc(100% / var(--c) + var(--cut) - 5px); height: 112px; margin-left: calc(4px - var(--cut)); } .tiles span { padding: 5px calc(var(--cut) + 2px) 5px calc(var(--cut) + 6px); }
 @media (min-width: 800px) { .tiles { --cut: 30px; --c: var(--m); } .tiles li { height: 150px; } } @media (min-width: 1100px) { .tiles { --c: var(--l); } }
-@media (min-width: 800px) { .intro { min-height: 320px; } .hero.cuts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } .hero h1 { font-size: clamp(7rem, 14vw, 13rem); } .strip { --cut: 80px; height: auto; } .strip ul { position: absolute; inset: 0; } }
+@media (min-width: 800px) { .intro { min-height: 320px; } .hero.cuts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } .hero h1 { font-size: clamp(7rem, 14vw, 13rem); } .strip { --cut: 80px; --n: 3; height: auto; } .strip.n2 { --n: 2; } .strip.n1 { --n: 1; } .strip span i { width: 44px; height: 32px; } .strip ul { position: absolute; inset: 0; } }
 
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 16px var(--pad); }
 .page .chips { padding: 0 0 20px; }
 .chips > * { flex: none; border: 1px solid var(--line); background: none; border-radius: 4px; padding: 8px 14px; color: var(--ink); text-decoration: none; }
 .chips > :hover, .chips [aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: #fff; }
 
-/* Franja de marcas: logos en gris; multiply funde los fondos blancos con la franja. */
-.logos { display: flex; align-items: center; min-height: 72px; gap: 12px clamp(28px, 4vw, 56px); overflow-x: auto; padding: 12px var(--pad); background: var(--fog); }
-.logos a { flex: none; display: grid; place-items: center; min-height: 48px; color: var(--ink); font-weight: 800; font-stretch: 115%; text-decoration: none; white-space: nowrap; filter: grayscale(1); opacity: .6; mix-blend-mode: multiply; transition: opacity .15s, filter .15s; }
-.logos a:first-child { margin-left: auto; } .logos a:last-child { margin-right: auto; }
-.logos a:hover, .logos a:focus-visible { filter: none; opacity: 1; }
-.logos img { display: block; width: auto; height: 40px; max-width: 120px; object-fit: contain; }
-@media (max-width: 899px) { .logos { scrollbar-width: none; } }
-@media (min-width: 900px) { .logos { flex-wrap: wrap; justify-content: center; } .logos a:first-child, .logos a:last-child { margin-inline: 0; } }
 
 /* Secciones de la portada */
 .band { padding: clamp(40px, 6vw, 80px) var(--pad); }

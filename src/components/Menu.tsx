@@ -12,13 +12,20 @@ import { Chevron } from "./Chevron";
  */
 export function Menu() {
   const { pathname, search } = useLocation();
-  const { data = [] } = useAsync(async () => (await must(supabase.from("categories").select("*").eq("active", true).order("position").order("name"))) as Category[], []);
+  const { data: found } = useAsync(async () => {
+    const [categories, brands] = await Promise.all([
+      must(supabase.from("categories").select("*").eq("active", true).order("position").order("name")) as Promise<Category[]>,
+      must(supabase.from("brands").select("name,slug").eq("active", true).order("position").order("name")) as Promise<{ name: string; slug: string }[]>,
+    ]);
+    return { categories, brands };
+  }, []);
+  const data = found?.categories ?? [];
   const nav = useRef<HTMLElement>(null);
   const mouse = useRef(false);
   const [open, setOpen] = useState<string | null>(null);
   const [group, setGroup] = useState<string | null>(null);
   const [left, setLeft] = useState(0);
-  const tabs = buildMenu(data), current = currentTab(pathname, search, data);
+  const tabs = buildMenu(data, found?.brands), current = currentTab(pathname, search, data);
   const tab = tabs.find((t) => t.id === open && !t.to);
 
   const close = () => { setOpen(null); setGroup(null); };

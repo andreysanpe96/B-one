@@ -37,15 +37,6 @@ export function Home() {
   const top = backdrop(home.top, home.top.image ? imageUrl(home.top.image) : undefined);
   return (
     <>
-      {!error && data?.brands.length !== 0 && (
-        <nav className="logos" aria-label="Marcas">
-          {data?.brands.map((b) => (
-            <Link key={b.id} to={`/marca/${b.slug}`}>
-              {b.logo_path ? <img src={imageUrl(b.logo_path)} alt={b.name} decoding="async" /> : b.name}
-            </Link>
-          ))}
-        </nav>
-      )}
       <section {...top} className={`hero ${top.className}${faces.length > 0 ? " cuts" : ""}`}>
         <div className="intro">
           <h1 aria-label="B'ONE"><Mark /><i />ONE</h1>

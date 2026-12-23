@@ -6,8 +6,8 @@ import { imageUrl } from "../lib/supabase";
 
 const SECONDS = 5;
 
-const Photo = ({ name, to, path }: Face) => (
-  <li><Link to={to}><img src={imageUrl(path)} alt="" decoding="async" /><span>{name}</span></Link></li>
+const Photo = ({ name, to, path, logo }: Face) => (
+  <li><Link to={to}><img src={imageUrl(path)} alt="" decoding="async" /><span>{logo && <i><img src={imageUrl(logo)} alt="" decoding="async" /></i>}<b>{name}</b></span></Link></li>
 );
 
 /**

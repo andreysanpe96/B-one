@@ -1,4 +1,4 @@
-import type { Category } from "./types";
+import type { Brand, Category } from "./types";
 
 /** Grupos del menú, en orden. Se asignan en Administrar > Categorías. */
 export const SECTIONS = { superiores: "Prendas superiores", inferiores: "Prendas inferiores", deportiva: "Ropa deportiva", calzado: "Calzado", accesorios: "Accesorios" } as const;
@@ -16,7 +16,7 @@ export function catalogUrl(categories: string[], gender?: string) {
   return `/catalogo?${q}`;
 }
 
-export function buildMenu(categories: Category[]): MenuTab[] {
+export function buildMenu(categories: Category[], brands: Pick<Brand, "name" | "slug">[] = []): MenuTab[] {
   const list = (cs: Category[], gender?: string): MenuLink[] => [
     ...(cs.length > 1 ? [{ label: "Ver todo", to: catalogUrl(cs.map((c) => c.slug), gender) }] : []),
     ...cs.map((c) => ({ label: c.name, to: catalogUrl([c.slug], gender) })),
@@ -34,12 +34,14 @@ export function buildMenu(categories: Category[]): MenuTab[] {
     person("mujer", "Mujer"),
     ...(categories.some((c) => c.slug === "gorras") ? [{ id: "gorras", label: "Gorras", to: catalogUrl(["gorras"]), groups: [], links: [] }] : []),
     ...(accessories.length ? [{ id: "accesorios", label: "Accesorios", groups: [], links: list(accessories) }] : []),
+    ...(brands.length ? [{ id: "marcas", label: "Marcas", groups: [], links: brands.map((b) => ({ label: b.name, to: `/marca/${b.slug}` })) }] : []),
     { id: "sale", label: "Sale", to: "/catalogo?oferta=1", groups: [], links: [] },
   ];
 }
 
 /** Pestaña que corresponde a la página actual, para subrayarla. */
 export function currentTab(pathname: string, search: string, categories: Category[]): string | undefined {
+  if (pathname.startsWith("/marca/")) return "marcas";
   if (pathname !== "/catalogo") return undefined;
   const q = new URLSearchParams(search), genders = q.getAll("genero"), cats = q.getAll("categoria");
   if (q.get("oferta")) return "sale";
