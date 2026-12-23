@@ -10,7 +10,7 @@ export type CatalogItem = {
   category_name: string; category_slug: string; image_path: string | null; sizes: string[]; stock: number; gender: string | null;
   wholesale_price_cop: number | null; wholesale_min: number | null; reference: string | null;
 };
-export type Variant = { id: string; product_id: string; size: string; color: string; color_hex: string | null; stock: number; active: boolean };
+export type Variant = { id: string; product_id: string; size: string; color: string; color_hex: string | null; color_ref: string | null; stock: number; active: boolean };
 /** Sin color, la foto sirve para todos los colores. */
 export type ProductImage = { id: string; path: string; position: number; color: string | null };
 export type Product = {
@@ -24,7 +24,7 @@ export type Settings = {
 };
 export type OrderStatus = "pendiente" | "aprobado" | "preparando" | "enviado" | "entregado" | "rechazado" | "cancelado";
 export type OrderItem = {
-  id: number; variant_id: string | null; product_name: string; brand_name: string; size: string; color: string; image_path: string | null;
+  id: number; variant_id: string | null; reference: string | null; product_name: string; brand_name: string; size: string; color: string; image_path: string | null;
   list_price_cop: number; unit_price_cop: number; quantity: number; wholesale: boolean;
 };
 export type Order = {

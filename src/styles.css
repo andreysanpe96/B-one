@@ -242,7 +242,8 @@ html:has(#root > footer) { background: var(--coal); }
 .req::after { content: " *"; color: var(--red); } .form .field [aria-invalid=true] { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
 .join { display: flex; align-items: end; gap: 6px; } .join .field { flex: 1; min-width: 0; } .join .btn { min-height: 40px; padding: 4px 14px; }
 .tone { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); } .tonehead { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; } .tonehead > .field { flex: 1 1 130px; max-width: 280px; } .tonehead .link { margin-left: auto; }
-.colorpick .swatch { width: 40px; height: 40px; }
+.editor .finals { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+.colorpick .swatch { width: 40px; height: 40px; margin: 0; } .tonehead > .field:first-child { flex: 1.6 1 150px; } .tonehead > .field:not(:first-child) { flex: 1 1 90px; }
 .sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; } .sizes li { display: flex; border: 1px solid #8a8a8e; border-radius: 4px; overflow: hidden; } .sizes li.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .sizes button { flex: 1 1 58%; min-width: 0; min-height: 38px; padding: 2px; border: 0; background: #fff; font-size: .9375rem; overflow-wrap: anywhere; } .sizes [aria-pressed=true] { background: var(--ink); color: #fff; }
 .sizes input { flex: 1 1 42%; width: 0; min-width: 0; border: 0; border-left: 1px solid var(--line); padding: 2px; text-align: center; background: #fff; } .sizes input:disabled { background: var(--fog); } .sizes [aria-invalid=true] { background: #fbe0e2; }

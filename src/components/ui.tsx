@@ -73,7 +73,7 @@ export function OrderDetail({ order }: { order: Order }) {
         {order.items.map((i) => (
           <li key={i.id}>
             <Picture path={i.image_path} alt={i.product_name} />
-            <div><strong>{i.product_name}</strong><small>{i.brand_name} · {i.size} · {i.color}</small><small>{i.quantity} × {cop(i.unit_price_cop)}{i.wholesale && " · Precio al por mayor"}</small></div>
+            <div><strong>{i.product_name}</strong><small>{i.brand_name} · {i.size} · {i.color}</small>{i.reference && <small>Ref. {i.reference}</small>}<small>{i.quantity} × {cop(i.unit_price_cop)}{i.wholesale && " · Precio al por mayor"}</small></div>
             <b>{cop(i.unit_price_cop * i.quantity)}</b>
           </li>
         ))}

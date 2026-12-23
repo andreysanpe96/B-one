@@ -6,6 +6,7 @@ import { Quantity } from "../components/Quantity";
 import { Swatch } from "../components/Swatch";
 import { firstColor, photosFor } from "../lib/photos";
 import { maxUnits, unitPrice, wholesaleOf } from "../lib/pricing";
+import { finalRef } from "../lib/sizes";
 import { useStore } from "../lib/store";
 import { CARD, must, supabase } from "../lib/supabase";
 import type { Brand, CatalogItem, Product, ProductImage, Variant } from "../lib/types";
@@ -42,6 +43,7 @@ export function ProductPage() {
   if (!p) return <NotFound />;
 
   const photos = photosFor(p.images, color);
+  const reference = finalRef(p.reference, sizes[0]?.color_ref);
   const chosen = sizes.find((v) => v.size === size);
   const inCart = cart.items.find((i) => i.variantId === chosen?.id)?.quantity ?? 0;
   const limit = Math.min(maxUnits(p), chosen?.stock ?? 0);
@@ -66,7 +68,7 @@ export function ProductPage() {
           <button key={im.id} aria-label={`Foto ${i + 1}`} aria-pressed={i === photo} onClick={() => setPhoto(i)}><Picture path={im.path} alt="" /></button>))}</div>}
       </div>
       <div className="info">
-        <div><Link to={`/marca/${p.brand.slug}`}>{p.brand.name}</Link><h1>{p.name}</h1>{p.reference && <small>Ref. {p.reference}</small>}</div>
+        <div><Link to={`/marca/${p.brand.slug}`}>{p.brand.name}</Link><h1>{p.name}</h1>{reference && <small>Ref. {reference}</small>}</div>
         <Price list={p.price_cop} final={p.final_price_cop} discount={p.discount_percent} />
         {colors.length > 0 && !(colors.length === 1 && color === "Único") && (
           <fieldset><legend>Color: {color}</legend><div className="options">{colors.map((c) => (

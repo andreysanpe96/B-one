@@ -4,7 +4,7 @@ import { Modal } from "../../components/Modal";
 import { Swatch } from "../../components/Swatch";
 import { Empty, Failed, Loading } from "../../components/ui";
 import { GENDERS } from "../../lib/facets";
-import { checkTones, COLORS, kindFor, newTone, ONE_SIZE, SHOES, SIZES, sizesFor, tonesOf, usSize, variantRows, type Tone } from "../../lib/sizes";
+import { checkTones, COLORS, finalRef, kindFor, newTone, ONE_SIZE, SHOES, SIZES, sizesFor, tonesOf, usSize, variantRows, type Tone } from "../../lib/sizes";
 import { errorText, imageUrl, must, supabase } from "../../lib/supabase";
 import type { Brand, Category, Product, ProductImage, Variant } from "../../lib/types";
 import { removeImage, uploadImage } from "../../lib/upload";
@@ -62,6 +62,7 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
   const [tones, setTones] = useState<Tone[]>(() => tonesOf(p?.variants ?? []));
   const [photos, setPhotos] = useState<Photo[]>(() => p?.images.map((i) => ({
     key: i.id, path: i.path, url: imageUrl(i.path), tone: (i.color && tones.find((t) => t.color === i.color)?.key) || "" })) ?? []);
+  const [reference, setReference] = useState(p?.reference ?? "");
   const [removed, setRemoved] = useState<string[]>([]);
   const [kind, setKind] = useState(() => {
     const saved = p?.variants.map((v) => v.size) ?? [];
@@ -161,6 +162,7 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
     go("/admin/productos", { replace: true });
   };
 
+  const finals = tones.filter((t) => t.ref.trim()).map((t) => finalRef(reference, t.ref));
   // Con varios colores, las fotos se agrupan por color.
   const byColor = tones.length > 1;
   const groups: { key: string; name: string; tone?: Tone }[] = [
@@ -173,7 +175,8 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
 
       <section className="data" aria-label="Datos y precio">
         <Label text="Nombre" required><input name="name" required maxLength={120} aria-invalid={flag("name")} defaultValue={p?.name} /></Label>
-        <Label text="Referencia" required><input name="reference" required maxLength={60} aria-invalid={flag("reference")} defaultValue={p?.reference ?? ""} /></Label>
+        <Label text="Referencia" required><input name="reference" required maxLength={60} aria-invalid={flag("reference")} value={reference} onChange={(e) => setReference(e.target.value)} />
+          {finals.length > 0 && <small className="finals">{finals.length > 1 ? "Finales" : "Final"}: <b>{finals.join(", ")}</b></small>}</Label>
         <Label text="Marca" required><select name="brand" required aria-invalid={flag("brand")} defaultValue={p?.brand_id ?? params.get("marca") ?? ""}><option value="" disabled>Elige</option>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Label>
         <Label text="Categoría" required><select name="category" required aria-invalid={flag("category")} defaultValue={p?.category_id ?? ""} onChange={(e) => pickCategory(e.target.value)}><option value="" disabled>Elige</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Label>
         <Label text="Género" required><select name="gender" required aria-invalid={flag("gender")} defaultValue={p?.gender ?? ""}><option value="" disabled>Elige</option>{GENDERS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Label>
@@ -205,6 +208,8 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
               </span></Label>
               {t.custom && <><Label text="Nombre del color"><input value={t.color} maxLength={40} onChange={(e) => patch(t.key, (x) => ({ ...x, color: e.target.value }))} /></Label>
                 <Label text="Muestra"><input type="color" value={t.hex || "#171718"} onChange={(e) => patch(t.key, (x) => ({ ...x, hex: e.target.value }))} /></Label></>}
+              <Label text="Referencia color"><input value={t.ref} maxLength={20} placeholder="NEG, 01…" aria-invalid={flag("sizes") && tones.some((x) => x !== t && x.ref.trim() && x.ref.trim().toLowerCase() === t.ref.trim().toLowerCase()) ? true : undefined}
+                onChange={(e) => patch(t.key, (x) => ({ ...x, ref: e.target.value }))} /></Label>
               {tones.length > 1 && <button type="button" className="link" aria-label={`Quitar color ${t.color || i + 1}`} onClick={() => { forget(t.cells); setTones((l) => l.filter((x) => x !== t)); setPhotos((l) => l.map((x) => (x.tone === t.key ? { ...x, tone: "" } : x))); }}>Quitar</button>}
             </div>
             <ul className="sizes">{sizesFor(kind, extra, t).map((s) => {

@@ -21,7 +21,7 @@ export function OrderEditor({ order: o, onDone, onCancel }: { order: Order; onDo
   if (!stock) return <Loading />;
   // Lo ya pedido está descontado del stock, así que se suma para saber hasta cuánto se puede subir.
   const current = lines ?? o.items.map((i): Line => ({
-    key: String(i.id), variantId: i.variant_id, itemId: i.id, name: i.product_name, detail: `${i.brand_name} · ${i.size} · ${i.color}`, image: i.image_path,
+    key: String(i.id), variantId: i.variant_id, itemId: i.id, name: i.product_name, detail: `${i.brand_name} · ${i.size} · ${i.color}${i.reference ? ` · Ref. ${i.reference}` : ""}`, image: i.image_path,
     qty: i.quantity, max: Math.min(500, i.quantity + (i.variant_id ? stock.get(i.variant_id) ?? 0 : 0)),
   }));
   const add = (p: CatalogItem, variantId: string) => {
