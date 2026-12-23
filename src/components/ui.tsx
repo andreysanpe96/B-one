@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { errorText, imageUrl } from "../lib/supabase";
+import { firstColor, photosFor } from "../lib/photos";
 import { wholesaleOf } from "../lib/pricing";
 import type { CatalogItem, Order, OrderStatus } from "../lib/types";
 import { cop, date, PAYABLE, STATUS } from "../lib/util";
@@ -42,16 +43,18 @@ export function Price({ list, final, discount }: { list: number; final: number; 
 
 export function ProductCard({ p }: { p: CatalogItem }) {
   const w = wholesaleOf(p);
+  const [picked, setPicked] = useState("");
+  const color = picked || firstColor(p.images, p.variants);
   return (
     <div className="card">
       <Link to={`/producto/${p.slug}`}>
-        <span className="frame"><Picture path={p.image_path} alt={p.name} />{p.stock === 0 && <span className="sold">Agotado</span>}</span>
+        <span className="frame"><Picture path={photosFor(p.images, color)[0]?.path ?? p.image_path} alt={p.name} />{p.stock === 0 && <span className="sold">Agotado</span>}</span>
         {/* La marca solo se escribe si el nombre no la trae ya. */}
         {!p.name.toLowerCase().includes(p.brand_name.toLowerCase()) && <small>{p.brand_name}</small>}
         <strong>{p.name}</strong>
         {w && <small>{cop(w.price)} c/u desde {w.min} unidades</small>}
       </Link>
-      <QuickAdd p={p} price={<Price list={p.price_cop} final={p.final_price_cop} discount={p.discount_percent} />} />
+      <QuickAdd p={p} color={color} onColor={setPicked} price={<Price list={p.price_cop} final={p.final_price_cop} discount={p.discount_percent} />} />
     </div>
   );
 }

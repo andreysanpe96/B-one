@@ -6,16 +6,14 @@ import { compareSizes } from "../lib/util";
 import { Swatch } from "./Swatch";
 
 /** Precio, colores y compra desde la tarjeta: tocar una talla agrega una unidad. Las agotadas se ven con una X. */
-export function QuickAdd({ p, price }: { p: CatalogItem; price: ReactNode }) {
+export function QuickAdd({ p, price, color, onColor }: { p: CatalogItem; price: ReactNode; color: string; onColor: (color: string) => void }) {
   const { add, setQuantity, cart } = useStore();
   // Un color sin ninguna talla disponible no se muestra.
   const inStock = new Set(p.variants.filter((v) => v.active && v.stock > 0).map((v) => v.color));
   const options = p.variants.filter((v) => v.active && inStock.has(v.color));
   const colors = [...new Map(options.map((v) => [v.color, v])).values()];
-  const [picked, setPicked] = useState("");
   const [last, setLast] = useState<{ id: string; full: boolean } | null>(null);
 
-  const color = colors.some((c) => c.color === picked) ? picked : colors[0]?.color;
   const sizes = options.filter((v) => v.color === color).sort((a, b) => compareSizes(a.size, b.size));
   const single = sizes.length === 1 && sizes[0].size === "Única";
   // "US" se escribe una sola vez, en el texto de arriba.
@@ -33,7 +31,7 @@ export function QuickAdd({ p, price }: { p: CatalogItem; price: ReactNode }) {
         {price}
         {colors.length === 1 && color !== "Único" && <span role="img" aria-label={`Color ${color}`} title={color}><Swatch hex={colors[0].color_hex} name={color} /></span>}
         {colors.length > 1 && <div className="tones" role="group" aria-label="Color">{colors.map((c) => (
-          <button key={c.color} type="button" aria-label={c.color} title={c.color} aria-pressed={c.color === color} onClick={() => { setPicked(c.color); setLast(null); }}><Swatch hex={c.color_hex} name={c.color} /></button>))}</div>}
+          <button key={c.color} type="button" aria-label={c.color} title={c.color} aria-pressed={c.color === color} onClick={() => { onColor(c.color); setLast(null); }}><Swatch hex={c.color_hex} name={c.color} /></button>))}</div>}
       </div>
       {sizes.length > 0 && <>
         <div className="hint">

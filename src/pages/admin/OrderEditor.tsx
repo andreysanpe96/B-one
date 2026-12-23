@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Quantity } from "../../components/Quantity";
 import { Failed, Field, Loading, Picture } from "../../components/ui";
+import { photosFor } from "../../lib/photos";
 import { CARD, must, supabase } from "../../lib/supabase";
 import type { CatalogItem, Order } from "../../lib/types";
 import { compareSizes, cop, DEPARTMENTS, likeTerm, useAsync } from "../../lib/util";
@@ -26,7 +27,7 @@ export function OrderEditor({ order: o, onDone, onCancel }: { order: Order; onDo
   const add = (p: CatalogItem, variantId: string) => {
     const v = p.variants.find((x) => x.id === variantId)!;
     setLines(current.some((l) => l.variantId === v.id) ? current.map((l) => (l.variantId === v.id ? { ...l, qty: Math.min(l.max, l.qty + 1) } : l))
-      : [...current, { key: v.id, variantId: v.id, name: p.name, detail: `${p.brand_name} · ${v.size} · ${v.color}`, image: p.image_path, qty: 1,
+      : [...current, { key: v.id, variantId: v.id, name: p.name, detail: `${p.brand_name} · ${v.size} · ${v.color}`, image: photosFor(p.images, v.color)[0]?.path ?? p.image_path, qty: 1,
           max: Math.min(500, v.stock + (o.items.find((i) => i.variant_id === v.id)?.quantity ?? 0)) }]);
   };
   const submit = async (e: FormEvent<HTMLFormElement>) => {

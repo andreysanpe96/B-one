@@ -6,11 +6,13 @@ export type CatalogItem = {
   id: string; name: string; slug: string; price_cop: number; discount_percent: number; final_price_cop: number;
   featured: boolean; active: boolean; brand_id: string; brand_name: string; brand_slug: string;
   variants: Pick<Variant, "id" | "size" | "color" | "color_hex" | "stock" | "active">[];
+  images: Omit<ProductImage, "id">[];
   category_name: string; category_slug: string; image_path: string | null; sizes: string[]; stock: number; gender: string | null;
   wholesale_price_cop: number | null; wholesale_min: number | null; reference: string | null;
 };
 export type Variant = { id: string; product_id: string; size: string; color: string; color_hex: string | null; stock: number; active: boolean };
-export type ProductImage = { id: string; path: string; position: number };
+/** Sin color, la foto sirve para todos los colores. */
+export type ProductImage = { id: string; path: string; position: number; color: string | null };
 export type Product = {
   id: string; brand_id: string; category_id: string; name: string; slug: string; reference: string | null; description: string;
   price_cop: number; discount_percent: number; final_price_cop: number; active: boolean; featured: boolean; gender: string | null;

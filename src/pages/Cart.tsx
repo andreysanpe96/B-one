@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Empty, Failed, Loading, Picture, Totals } from "../components/ui";
+import { photosFor } from "../lib/photos";
 import { Quantity } from "../components/Quantity";
 import { useCartLines } from "../lib/cartLines";
 import { useStore } from "../lib/store";
@@ -18,7 +19,7 @@ export function Cart() {
         <h1>Carrito</h1>
         <ul className="lines">{c.lines.map((l) => (
           <li key={l.variantId}>
-            <Picture path={l.product?.images[0]?.path} alt={l.product?.name ?? "Producto"} />
+            <Picture path={photosFor(l.product?.images ?? [], l.v?.color)[0]?.path} alt={l.product?.name ?? "Producto"} />
             <div>
               {l.product ? <Link to={`/producto/${l.product.slug}`}><strong>{l.product.name}</strong></Link> : <strong>Producto no disponible</strong>}
               {l.product && <small>{l.product.brand?.name} · {l.v?.size} · {l.v?.color}</small>}

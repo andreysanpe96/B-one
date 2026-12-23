@@ -4,6 +4,7 @@ import { Carousel } from "../components/Carousel";
 import { Failed, Loading, Picture, Price } from "../components/ui";
 import { Quantity } from "../components/Quantity";
 import { Swatch } from "../components/Swatch";
+import { firstColor, photosFor } from "../lib/photos";
 import { maxUnits, unitPrice, wholesaleOf } from "../lib/pricing";
 import { useStore } from "../lib/store";
 import { CARD, must, supabase } from "../lib/supabase";
@@ -18,8 +19,8 @@ export function ProductPage() {
   const { add, cart } = useStore();
   const { data: p, error, loading, reload } = useAsync(async () => {
     const { data, error } = await supabase.from("products")
-      .select("*, brand:brands(name,slug), images:product_images(id,path,position), variants:product_variants(*)")
-      .eq("slug", slug).eq("active", true).order("position", { referencedTable: "product_images" }).maybeSingle();
+      .select("*, brand:brands(name,slug), images:product_images(id,path,position,color), variants:product_variants(*)")
+      .eq("slug", slug).eq("active", true).maybeSingle();
     if (error) throw error;
     return data as Full | null;
   }, [slug]);
@@ -33,13 +34,14 @@ export function ProductPage() {
   const variants = p?.variants.filter((v) => v.active) ?? [];
   const colors = [...new Map(variants.map((v) => [v.color, v])).values()];
   const sizes = variants.filter((v) => v.color === color).sort((a, b) => compareSizes(a.size, b.size));
-  useEffect(() => { setColor(colors[0]?.color ?? ""); setPhoto(0); setMsg(""); setQty(1); }, [p?.id]);
-  useEffect(() => { setSize(sizes.length === 1 ? sizes[0].size : ""); }, [color, p?.id]);
+  useEffect(() => { setColor(p ? firstColor(p.images, p.variants) : ""); setPhoto(0); setMsg(""); setQty(1); }, [p?.id]);
+  useEffect(() => { setSize(sizes.length === 1 ? sizes[0].size : ""); setPhoto(0); }, [color, p?.id]);
 
   if (error) return <Failed error={error} retry={reload} />;
   if (loading && !p) return <Loading />;
   if (!p) return <NotFound />;
 
+  const photos = photosFor(p.images, color);
   const chosen = sizes.find((v) => v.size === size);
   const inCart = cart.items.find((i) => i.variantId === chosen?.id)?.quantity ?? 0;
   const limit = Math.min(maxUnits(p), chosen?.stock ?? 0);
@@ -59,8 +61,8 @@ export function ProductPage() {
     <>
     <div className="page product">
       <div className="gallery">
-        <Picture path={p.images[photo]?.path} alt={p.name} className="main" />
-        {p.images.length > 1 && <div className="thumbs">{p.images.map((im, i) => (
+        <Picture path={(photos[photo] ?? photos[0])?.path} alt={color && color !== "Único" ? `${p.name}, ${color}` : p.name} className="main" />
+        {photos.length > 1 && <div className="thumbs">{photos.map((im, i) => (
           <button key={im.id} aria-label={`Foto ${i + 1}`} aria-pressed={i === photo} onClick={() => setPhoto(i)}><Picture path={im.path} alt="" /></button>))}</div>}
       </div>
       <div className="info">

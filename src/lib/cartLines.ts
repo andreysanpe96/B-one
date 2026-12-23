@@ -1,11 +1,12 @@
 import { maxUnits, unitPrice, wholesaleOf } from "./pricing";
 import { useStore } from "./store";
 import { must, supabase } from "./supabase";
+import type { ProductImage } from "./types";
 import { shippingFor, useAsync } from "./util";
 
 type Row = {
   id: string; size: string; color: string; stock: number; active: boolean;
-  product: { id: string; wholesale_price_cop: number | null; wholesale_min: number | null; name: string; slug: string; active: boolean; price_cop: number; final_price_cop: number; brand: { name: string } | null; images: { path: string }[] } | null;
+  product: { id: string; wholesale_price_cop: number | null; wholesale_min: number | null; name: string; slug: string; active: boolean; price_cop: number; final_price_cop: number; brand: { name: string } | null; images: Omit<ProductImage, "id">[] } | null;
 };
 
 /** Precios y stock siempre frescos desde la base de datos; el carrito local solo guarda ids y cantidades. */
@@ -13,9 +14,8 @@ export function useCartLines() {
   const { cart, settings } = useStore();
   const ids = cart.items.map((i) => i.variantId).sort().join(",");
   const q = useAsync(async () => ids === "" ? [] : (await must(supabase.from("product_variants")
-    .select("id,size,color,stock,active,product:products(id,name,slug,active,price_cop,final_price_cop,wholesale_price_cop,wholesale_min,brand:brands(name),images:product_images(path))")
-    .in("id", ids.split(","))
-    .order("position", { referencedTable: "product.product_images" }))) as unknown as Row[], [ids]);
+    .select("id,size,color,stock,active,product:products(id,name,slug,active,price_cop,final_price_cop,wholesale_price_cop,wholesale_min,brand:brands(name),images:product_images(path,position,color))")
+    .in("id", ids.split(",")))) as unknown as Row[], [ids]);
   const found = cart.items.map((i) => {
     const v = q.data?.find((r) => r.id === i.variantId);
     const product = v?.active && v.product?.active ? v.product : null;

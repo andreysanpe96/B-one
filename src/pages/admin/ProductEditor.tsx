@@ -24,7 +24,7 @@ export function AdminProduct() {
     const [brands, categories, product] = await Promise.all([
       must(supabase.from("brands").select("*").order("name")) as Promise<Brand[]>,
       must(supabase.from("categories").select("*").order("position")) as Promise<Category[]>,
-      isNew ? null : supabase.from("products").select("*, images:product_images(id,path,position), variants:product_variants(*)").eq("id", id)
+      isNew ? null : supabase.from("products").select("*, images:product_images(id,path,position,color), variants:product_variants(*)").eq("id", id)
         .order("position", { referencedTable: "product_images" }).maybeSingle().then(({ data, error }) => { if (error) throw error; return data as Full | null; }),
     ]);
     return { brands, categories, product, id, stamp: crypto.randomUUID() };
@@ -45,7 +45,9 @@ export function AdminProduct() {
   );
 }
 
-type Photo = { key: string; path?: string; file?: File; url: string };
+/** `tone` es el bloque de color al que pertenece; vacío = todos los colores. */
+type Photo = { key: string; path?: string; file?: File; url: string; tone: string };
+const MAX_PHOTOS = 24;
 
 function Label({ text, required, children }: { text: string; required?: boolean; children: ReactNode }) {
   return <label className="field"><span className={required ? "req" : undefined}>{text}</span>{children}</label>;
@@ -57,8 +59,9 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
   const slugOf = (id: string) => categories.find((c) => c.id === id)?.slug;
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState<Set<string>>(new Set());
-  const [photos, setPhotos] = useState<Photo[]>(() => p?.images.map((i) => ({ key: i.id, path: i.path, url: imageUrl(i.path) })) ?? []);
   const [tones, setTones] = useState<Tone[]>(() => tonesOf(p?.variants ?? []));
+  const [photos, setPhotos] = useState<Photo[]>(() => p?.images.map((i) => ({
+    key: i.id, path: i.path, url: imageUrl(i.path), tone: (i.color && tones.find((t) => t.color === i.color)?.key) || "" })) ?? []);
   const [removed, setRemoved] = useState<string[]>([]);
   const [kind, setKind] = useState(() => {
     const saved = p?.variants.map((v) => v.size) ?? [];
@@ -74,9 +77,9 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
   /** Quita la marca de error de un campo cuando se corrige. */
   const fixed = (name: string) => setBad((s) => (s.has(name) ? new Set([...s].filter((x) => x !== name)) : s));
   const flag = (name: string) => bad.has(name) || undefined;
-  const addPhotos = (files: FileList | null) => {
-    const added = [...(files ?? [])].map((file) => { const url = URL.createObjectURL(file); urls.current.push(url); return { key: crypto.randomUUID(), file, url }; });
-    setPhotos((l) => [...l, ...added].slice(0, 12));
+  const addPhotos = (files: FileList | null, tone: string) => {
+    const added = [...(files ?? [])].map((file) => { const url = URL.createObjectURL(file); urls.current.push(url); return { key: crypto.randomUUID(), file, url, tone }; });
+    setPhotos((l) => [...l, ...added].slice(0, MAX_PHOTOS));
     if (added.length) fixed("photos");
   };
   const patch = (key: string, f: (t: Tone) => Tone) => setTones((l) => l.map((t) => (t.key === key ? f(t) : t)));
@@ -126,15 +129,19 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
     const uploaded: string[] = [];
     try {
       const paths: string[] = [];
+      const image_colors: Record<string, string> = {};
       for (const ph of photos) {
-        if (ph.path) { paths.push(ph.path); continue; }
-        const path = await uploadImage(ph.file!, "productos");
-        uploaded.push(path); paths.push(path);
+        const path = ph.path ?? await uploadImage(ph.file!, "productos");
+        if (!ph.path) uploaded.push(path);
+        paths.push(path);
+        const color = tones.find((t) => t.key === ph.tone)?.color.trim();
+        if (color) image_colors[path] = color;
       }
+      const data = { ...row, image_colors };
       // Datos, fotos y tallas se guardan juntos: si algo falla, no queda un producto a medias.
       const saved = await must(supabase.rpc("save_product", {
         p_id: p?.id ?? null,
-        p_data: p ? row : { ...row, slug: `${slugify(row.name) || "producto"}-${crypto.randomUUID().slice(0, 6)}` },
+        p_data: p ? data : { ...data, slug: `${slugify(row.name) || "producto"}-${crypto.randomUUID().slice(0, 6)}` },
         p_images: paths, p_variants: variantRows(tones), p_removed: removed,
       })) as { id: string; removed_images: string[] };
       if (saved.removed_images.length) await supabase.storage.from("catalogo").remove(saved.removed_images);
@@ -153,6 +160,11 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
     if (p!.images.length) await supabase.storage.from("catalogo").remove(p!.images.map((i) => i.path));
     go("/admin/productos", { replace: true });
   };
+
+  // Con varios colores, las fotos se agrupan por color.
+  const byColor = tones.length > 1;
+  const groups: { key: string; name: string; tone?: Tone }[] = [
+    ...(byColor ? tones.map((tone, i) => ({ key: tone.key, name: tone.color || `Color ${i + 1}`, tone })) : []), { key: "", name: "Todos los colores" }];
 
   return (
     <form className="page form editor" onSubmit={submit} noValidate
@@ -193,7 +205,7 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
               </span></Label>
               {t.custom && <><Label text="Nombre del color"><input value={t.color} maxLength={40} onChange={(e) => patch(t.key, (x) => ({ ...x, color: e.target.value }))} /></Label>
                 <Label text="Muestra"><input type="color" value={t.hex || "#171718"} onChange={(e) => patch(t.key, (x) => ({ ...x, hex: e.target.value }))} /></Label></>}
-              {tones.length > 1 && <button type="button" className="link" aria-label={`Quitar color ${t.color || i + 1}`} onClick={() => { forget(t.cells); setTones((l) => l.filter((x) => x !== t)); }}>Quitar</button>}
+              {tones.length > 1 && <button type="button" className="link" aria-label={`Quitar color ${t.color || i + 1}`} onClick={() => { forget(t.cells); setTones((l) => l.filter((x) => x !== t)); setPhotos((l) => l.map((x) => (x.tone === t.key ? { ...x, tone: "" } : x))); }}>Quitar</button>}
             </div>
             <ul className="sizes">{sizesFor(kind, extra, t).map((s) => {
               const cell = t.cells[s];
@@ -210,12 +222,20 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
 
       <section className="pics" aria-labelledby="e-fotos">
         <h2 id="e-fotos" className="req">Fotos</h2>
-        <label className="upload"><span>Agregar fotos</span><small>Hasta 12</small>
-          <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" aria-invalid={flag("photos")} disabled={photos.length >= 12} onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} /></label>
-        {photos.length > 0 && <div className="photos">{photos.map((ph, i) => (
-          <figure key={ph.key}><img className="pic" src={ph.url} alt={`Foto ${i + 1}`} />
-            <figcaption>{i === 0 ? <b>Principal</b> : <button type="button" className="link" onClick={() => setPhotos((l) => [ph, ...l.filter((x) => x !== ph)])}>Hacer principal</button>}
-              <button type="button" className="link" aria-label={`Quitar foto ${i + 1}`} onClick={() => setPhotos((l) => l.filter((x) => x !== ph))}>Quitar</button></figcaption></figure>))}</div>}
+        {byColor && <small>Al elegir un color, el cliente ve primero sus fotos. La principal es la portada del producto.</small>}
+        {groups.map((g) => {
+          const own = photos.filter((ph) => !byColor || ph.tone === g.key);
+          return (
+            <div className="shots" key={g.key} role="group" aria-label={g.name}>
+              <label className="upload">{byColor && g.tone?.color && <Swatch hex={g.tone.hex || null} name={g.tone.color} />}<span>{byColor ? g.name : "Agregar fotos"}</span><small>{byColor ? "+ Agregar" : `Hasta ${MAX_PHOTOS}`}</small>
+                <input type="file" multiple aria-label={byColor ? `Agregar fotos: ${g.name}` : undefined} accept="image/jpeg,image/png,image/webp,image/avif" aria-invalid={flag("photos")} disabled={photos.length >= MAX_PHOTOS} onChange={(e) => { addPhotos(e.target.files, g.key); e.target.value = ""; }} /></label>
+              {own.length > 0 && <div className="photos">{own.map((ph, i) => (
+                <figure key={ph.key}><img className="pic" src={ph.url} alt={`${byColor ? `${g.name}, foto` : "Foto"} ${i + 1}`} />
+                  {byColor && <select aria-label={`Color de la foto ${i + 1} de ${g.name}`} value={g.key} onChange={(e) => { const tone = e.target.value; setPhotos((l) => l.map((x) => (x === ph ? { ...x, tone } : x))); }}>{groups.map((o) => <option key={o.key} value={o.key}>{o.name}</option>)}</select>}
+                  <figcaption>{ph === photos[0] ? <b>Principal</b> : <button type="button" className="link" onClick={() => setPhotos((l) => [ph, ...l.filter((x) => x !== ph)])}>Hacer principal</button>}
+                    <button type="button" className="link" aria-label={`Quitar foto ${i + 1}${byColor ? ` de ${g.name}` : ""}`} onClick={() => setPhotos((l) => l.filter((x) => x !== ph))}>Quitar</button></figcaption></figure>))}</div>}
+            </div>);
+        })}
       </section>
 
       <div className="savebar">
