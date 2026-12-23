@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { checkTones, newTone, sizesFor, tonesOf, variantRows } from "./sizes";
+import { checkTones, kindFor, newTone, SHOES, SIZES, sizesFor, tonesOf, usSize, variantRows } from "./sizes";
 import type { Variant } from "./types";
 
 const v = (id: string, size: string, color: string, stock = 1): Variant => ({ id, product_id: "p", size, color, color_hex: "#000000", stock, active: true });
@@ -20,6 +20,12 @@ test("detecta tallas, stock y colores faltantes o repetidos", () => {
   expect(checkTones([ok])).toEqual([]);
   expect(checkTones([ok, { ...ok, color: "negro " }])).toEqual(["Hay un color repetido"]);
   expect(checkTones([ok, { ...ok, color: "" }])).toEqual(["Color: con varios colores, elige uno en cada bloque"]);
+});
+test("calzado en talla americana, ordenado y con medias", () => {
+  expect(kindFor("zapatos")).toBe(SHOES);
+  expect([SIZES[SHOES][0], SIZES[SHOES][1], SIZES[SHOES].at(-1)]).toEqual(["US 5", "US 5.5", "US 13"]);
+  expect(sizesFor(SHOES, [], newTone())).toEqual(SIZES[SHOES]);
+  expect([usSize("14"), usSize("US 9"), usSize("38.5 EU")]).toEqual(["US 14", "US 9", "38.5 EU"]);
 });
 test("conserva a la vista tallas guardadas que no son del tipo elegido", () => {
   expect(sizesFor("Ropa", ["3XL"], { ...newTone(), cells: { "38.5": { stock: "1" } } })).toEqual(["XS", "S", "M", "L", "XL", "XXL", "3XL", "38.5"]);

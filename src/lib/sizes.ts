@@ -3,13 +3,17 @@ import { compareSizes } from "./util";
 
 export const ONE_SIZE = "Única";
 export const NO_COLOR = "Único";
+/** Calzado en talla americana, de 5 a 13 con medias. El prefijo la distingue de la europea y de la de jeans. */
+export const SHOES = "Zapatos (talla americana)";
+export const usSize = (s: string) => (/^\d{1,2}(\.5)?$/.test(s) ? `US ${s}` : s);
+
 export const SIZES: Record<string, string[]> = {
   Ropa: ["XS", "S", "M", "L", "XL", "XXL"],
-  Zapatos: ["34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"],
+  [SHOES]: Array.from({ length: 17 }, (_, i) => usSize(String(5 + i / 2))),
   Jeans: ["26", "28", "30", "32", "34", "36", "38", "40", "42"],
   [ONE_SIZE]: [ONE_SIZE],
 };
-const BY_CATEGORY: Record<string, string> = { zapatos: "Zapatos", chanclas: "Zapatos", jeans: "Jeans", gorras: ONE_SIZE, relojes: ONE_SIZE, perfumes: ONE_SIZE, medias: ONE_SIZE };
+const BY_CATEGORY: Record<string, string> = { zapatos: SHOES, chanclas: SHOES, jeans: "Jeans", gorras: ONE_SIZE, relojes: ONE_SIZE, perfumes: ONE_SIZE, medias: ONE_SIZE };
 /** Tipo de talla que se propone según la categoría. */
 export const kindFor = (slug = "") => BY_CATEGORY[slug] ?? "Ropa";
 

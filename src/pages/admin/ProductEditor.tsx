@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { Modal } from "../../components/Modal";
 import { Empty, Failed, Loading } from "../../components/ui";
 import { GENDERS } from "../../lib/facets";
-import { checkTones, COLORS, kindFor, newTone, ONE_SIZE, SIZES, sizesFor, tonesOf, variantRows, type Tone } from "../../lib/sizes";
+import { checkTones, COLORS, kindFor, newTone, ONE_SIZE, SHOES, SIZES, sizesFor, tonesOf, usSize, variantRows, type Tone } from "../../lib/sizes";
 import { errorText, imageUrl, must, supabase } from "../../lib/supabase";
 import type { Brand, Category, Product, ProductImage, Variant } from "../../lib/types";
 import { removeImage, uploadImage } from "../../lib/upload";
@@ -87,7 +87,7 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
   };
   const pickCategory = (id: string) => { if (tones.every((t) => Object.keys(t.cells).length === 0)) setKind(kindFor(slugOf(id))); };
   const addSize = () => {
-    const list = other.split(",").map((s) => s.trim().toUpperCase().slice(0, 20)).filter(Boolean);
+    const list = other.split(",").map((s) => s.trim().toUpperCase().slice(0, 20)).filter(Boolean).map((s) => (kind === SHOES ? usSize(s) : s));
     setExtra((l) => [...new Set([...l, ...list])]); setOther("");
   };
 
@@ -193,10 +193,10 @@ function Editor({ product: p, brands, categories, onResult }: { product: Full | 
 
       <section aria-labelledby="e-tallas">
         <h2 id="e-tallas" className="req">Colores, tallas y stock</h2>
-        <p className="muted">Marca las tallas que hay de cada color y escribe cuántas unidades tienes.</p>
+        <p className="muted">Marca las tallas que hay de cada color y escribe cuántas unidades tienes. Con stock 0, la talla se ve tachada con una X en la tienda.</p>
         <div className="cols">
-          <Label text="Tipo de talla"><select value={kind} onChange={(e) => setKind(e.target.value)}>{Object.keys(SIZES).map((k) => <option key={k} value={k}>{k === ONE_SIZE ? "Talla única" : k}</option>)}</select></Label>
-          <div className="inline"><Label text="Agregar otra talla"><input value={other} maxLength={60} placeholder="3XL, 38.5" onChange={(e) => setOther(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSize(); } }} /></Label><button type="button" className="btn ghost" disabled={!other.trim()} onClick={addSize}>Agregar</button></div>
+          <Label text="Tipo de talla" hint={kind === SHOES ? "Usa la numeración de hombre o de mujer según el género del producto: no son iguales." : undefined}><select value={kind} onChange={(e) => setKind(e.target.value)}>{Object.keys(SIZES).map((k) => <option key={k} value={k}>{k === ONE_SIZE ? "Talla única" : k}</option>)}</select></Label>
+          <div className="inline"><Label text="Agregar otra talla"><input value={other} maxLength={60} placeholder={kind === SHOES ? "13.5, 14" : "3XL"} onChange={(e) => setOther(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSize(); } }} /></Label><button type="button" className="btn ghost" disabled={!other.trim()} onClick={addSize}>Agregar</button></div>
         </div>
         {tones.map((t, i) => (
           <div className="tone" key={t.key} role="group" aria-label={`Color ${t.color || i + 1}`}>

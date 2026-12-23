@@ -70,7 +70,7 @@ export function ProductPage() {
             <button key={c.color} type="button" aria-pressed={c.color === color} onClick={() => { setColor(c.color); setMsg(""); }}>
               {c.color_hex && <svg className="dot" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.5" fill={c.color_hex} /></svg>}{c.color}</button>))}</div></fieldset>)}
         {sizes.length > 0 && <fieldset><legend>Talla{size && `: ${size}`}</legend><div className="options">{sizes.map((v) => (
-          <button key={v.id} type="button" disabled={v.stock === 0} aria-pressed={v.size === size} onClick={() => { setSize(v.size); setMsg(""); }}>{v.size}</button>))}</div></fieldset>}
+          <button key={v.id} type="button" disabled={v.stock === 0} aria-label={`Talla ${v.size}${v.stock === 0 ? ", agotada" : ""}`} aria-pressed={v.size === size} onClick={() => { setSize(v.size); setMsg(""); }}>{v.size}</button>))}</div></fieldset>}
         {chosen && chosen.stock > 0 && chosen.stock <= 3 && <p className="last">Quedan {chosen.stock}</p>}
         {wholesale && <div className="bulk"><strong>Al por mayor: {cop(wholesale.price)} c/u</strong>
           <p>Desde {wholesale.min} unidades. Puedes combinar tallas y colores.{!soldOut && units >= wholesale.min && ` Con ${units} unidades ya tienes este precio.`}</p></div>}
