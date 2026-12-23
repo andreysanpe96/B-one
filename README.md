@@ -45,6 +45,16 @@ insert into private.app_config values ('notify_url', 'https://TU-PROYECTO.supaba
 
 y despliega `notify` con `--no-verify-jwt` (valida su propia firma). Cambia también el dominio de Supabase en `vercel.json` y `public/_headers`.
 
+## Ingreso con Google
+
+El botón aparece solo cuando Google está activado en Supabase.
+
+1. En Google Cloud > Google Auth Platform, crea un cliente OAuth de tipo **Aplicación web** y publica la aplicación.
+2. URI de redirección autorizada: `https://TU-PROYECTO.supabase.co/auth/v1/callback`.
+3. En Supabase > Authentication > Sign In / Providers > Google, pega el Client ID y el Client Secret y actívalo.
+
+Quien entra con Google acepta los documentos legales en una pantalla aparte (`ConsentGate`).
+
 ## Publicar en Cloudflare
 
 El plan gratuito de Vercel no permite uso comercial. Cloudflare Workers sirve la misma web estática (`wrangler.jsonc`):

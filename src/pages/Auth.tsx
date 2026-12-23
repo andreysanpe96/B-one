@@ -3,14 +3,14 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Mark } from "../components/Logo";
 import { Field, Loading, Message } from "../components/ui";
 import { useStore } from "../lib/store";
-import { errorText, supabase } from "../lib/supabase";
-import { LEGAL_VERSION, safePath, useTitle } from "../lib/util";
+import { errorText, providerEnabled, supabase } from "../lib/supabase";
+import { LEGAL_VERSION, safePath, useAsync, useTitle } from "../lib/util";
 
 type Msg = { kind: "ok" | "error"; text: string } | null;
 const MIN = 10;
 
-function AuthForm({ title, submit, button, children, footer, msg }: {
-  title: string; button: string; children: ReactNode; footer?: ReactNode; msg: Msg; submit: (f: Record<string, string>) => Promise<void>;
+function AuthForm({ title, submit, button, children, footer, msg, before }: {
+  title: string; button: string; children: ReactNode; footer?: ReactNode; before?: ReactNode; msg: Msg; submit: (f: Record<string, string>) => Promise<void>;
 }) {
   useTitle(title);
   const [busy, setBusy] = useState(false);
@@ -26,11 +26,30 @@ function AuthForm({ title, submit, button, children, footer, msg }: {
     <div className="page auth">
       <h1>{title}</h1>
       {msg && <Message kind={msg.kind}>{msg.text}</Message>}
+      {before}
       <form className="form" onSubmit={onSubmit}>{children}<button className="btn big" disabled={busy}>{busy ? "Un momento…" : button}</button></form>
       {footer}
     </div>
     </div>
   );
+}
+/** Solo aparece si Google está activado en Supabase. Vuelve a /ingresar, que lleva a la página de origen. */
+function GoogleButton({ back, onError }: { back: string; onError: (text: string) => void }) {
+  const { data: enabled } = useAsync(() => providerEnabled("google"), []);
+  const [busy, setBusy] = useState(false);
+  if (!enabled) return null;
+  const go = async () => {
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/ingresar?volver=${encodeURIComponent(back)}`, queryParams: { prompt: "select_account" } },
+    });
+    if (error) { onError(errorText(error)); setBusy(false); }
+  };
+  return <>
+    <button type="button" className="btn big ghost" disabled={busy} onClick={go}>{busy ? "Abriendo Google…" : "Continuar con Google"}</button>
+    <p className="or"><span>o con tu correo</span></p>
+  </>;
 }
 const Email = () => <Field label="Correo"><input name="email" type="email" required maxLength={200} autoComplete="email" /></Field>;
 const NewPassword = () => <Field label="Contraseña" hint={`Mínimo ${MIN} caracteres.`}><input name="password" type="password" required minLength={MIN} maxLength={72} autoComplete="new-password" /></Field>;
@@ -39,11 +58,12 @@ export function Login() {
   const [params] = useSearchParams();
   const back = safePath(params.get("volver"));
   const { session, ready } = useStore();
-  const [msg, setMsg] = useState<Msg>(null);
+  const [msg, setMsg] = useState<Msg>(params.get("error") ? { kind: "error", text: "No se completó el ingreso con Google. Inténtalo de nuevo." } : null);
   if (!ready) return <Loading />;
   if (session) return <Navigate to={back === "/" ? "/cuenta" : back} replace />;
   return (
     <AuthForm title="Ingresar" button="Ingresar" msg={msg}
+      before={<GoogleButton back={back} onError={(text) => setMsg({ kind: "error", text })} />}
       submit={async (f) => {
         const { error } = await supabase.auth.signInWithPassword({ email: f.email.trim(), password: f.password });
         if (error) setMsg({ kind: "error", text: error.status === 429 ? "Demasiados intentos. Espera unos minutos." : error.code === "email_not_confirmed" ? "Confirma tu correo con el enlace que te enviamos." : "Correo o contraseña incorrectos." });
@@ -63,6 +83,7 @@ export function SignUp() {
   if (session) return <Navigate to={back === "/" ? "/cuenta" : back} replace />;
   return (
     <AuthForm title="Crear cuenta" button="Crear cuenta" msg={msg}
+      before={<GoogleButton back={back} onError={(text) => setMsg({ kind: "error", text })} />}
       submit={async (f) => {
         const { error } = await supabase.auth.signUp({
           email: f.email.trim(), password: f.password,

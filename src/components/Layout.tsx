@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { ConsentGate } from "./ConsentGate";
 import { useStore } from "../lib/store";
 import { Logo } from "./Logo";
 
 export function Layout() {
-  const { count, session, hasAdminRole, settings } = useStore();
+  const { count, session, hasAdminRole, needsConsent, settings } = useStore();
+  const legal = ["/terminos", "/privacidad"].includes(useLocation().pathname);
   const [q, setQ] = useState("");
   const go = useNavigate();
   const search = (e: FormEvent) => { e.preventDefault(); go(`/catalogo?q=${encodeURIComponent(q.trim())}`); };
@@ -23,7 +25,7 @@ export function Layout() {
           <NavLink to="/carrito" className="cart">Carrito <b aria-label={count === 1 ? "1 producto" : `${count} productos`}>{count}</b></NavLink>
         </nav>
       </header>
-      <main id="contenido"><Outlet /></main>
+      <main id="contenido">{needsConsent && !legal ? <ConsentGate /> : <Outlet />}</main>
       <footer className="foot">
         <Logo />
         <p>Envíos a toda Colombia.{settings?.contact_email && <><br /><a href={`mailto:${settings.contact_email}`}>{settings.contact_email}</a></>}</p>

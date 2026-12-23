@@ -12,6 +12,13 @@ export const imageUrl = (path: string) =>
 /** Columnas que necesita una tarjeta de producto, con sus tallas y colores. */
 export const CARD = "*, variants:product_variants(id,size,color,color_hex,stock,active)";
 
+/** Indica si un acceso externo está activado en Supabase, para no mostrar botones que fallarían. */
+export async function providerEnabled(name: "google"): Promise<boolean> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string } });
+  if (!res.ok) return false;
+  return ((await res.json()) as { external?: Record<string, boolean> }).external?.[name] === true;
+}
+
 /** Devuelve los datos o lanza el error de Supabase. */
 export async function must<T>(q: PromiseLike<{ data: T; error: unknown }>): Promise<NonNullable<T>> {
   const { data, error } = await q;

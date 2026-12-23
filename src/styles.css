@@ -212,3 +212,4 @@ html:has(#root > footer) { background: var(--coal); }
 @media (min-width: 700px) { .foot { grid-template-columns: auto 1fr auto auto; } }
 @media (max-width: 599px) { .top:not(.admin) nav { width: 100%; justify-content: space-between; gap: 4px 10px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .carousel ul { scroll-behavior: auto; } .card > a:hover .pic, :is(.strip, .tiles) a:hover img { transform: none; } }
+.or { display: flex; align-items: center; gap: 12px; color: var(--soft); } .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }

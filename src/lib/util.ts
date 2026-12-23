@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { OrderStatus, Settings } from "./types";
 
-export const LEGAL_VERSION = "2026-12";
+export const LEGAL_VERSION = "2026-12-22";
 export const SITE = "B'ONE";
 
 export const cop = (n: number) => "$" + Math.round(n).toLocaleString("es-CO");

@@ -14,9 +14,9 @@ export function Privacy() {
       <h1>Política de privacidad</h1><p className="muted">Versión {LEGAL_VERSION}</p>
       <h2>Responsable</h2><Seller />
       <h2>Qué datos usamos y para qué</h2>
-      <p>Nombre, correo, teléfono, dirección de entrega e historial de pedidos. Los usamos para crear tu cuenta, gestionar y entregar tus pedidos, avisarte de su estado, atender reclamos y cumplir obligaciones legales. No usamos tus datos para publicidad sin una autorización aparte.</p>
+      <p>Nombre, correo, teléfono, dirección de entrega e historial de pedidos. Los usamos para crear tu cuenta, gestionar y entregar tus pedidos, avisarte de su estado, atender reclamos y cumplir obligaciones legales. Si entras con Google, recibimos de Google tu nombre, correo y foto de perfil; no vemos tu contraseña. No usamos tus datos para publicidad sin una autorización aparte.</p>
       <h2>Con quién los compartimos</h2>
-      <p>Con la transportadora que entrega tu pedido y con los proveedores que alojan la tienda y envían los avisos (Supabase, Vercel, Resend y WhatsApp). Algunos guardan o procesan datos fuera de Colombia. No vendemos tus datos.</p>
+      <p>Con la transportadora que entrega tu pedido y con los proveedores que alojan la tienda y envían los avisos (Supabase, Cloudflare, Resend, Google y WhatsApp). Algunos guardan o procesan datos fuera de Colombia. No vendemos tus datos.</p>
       <h2>Tus derechos</h2>
       <p>Según la Ley 1581 de 2012 puedes conocer, actualizar, corregir y pedir que eliminemos tus datos, solicitar prueba de tu autorización y revocarla. Escríbenos a los contactos de arriba. Respondemos consultas en máximo 10 días hábiles y reclamos en máximo 15 días hábiles. También puedes acudir a la Superintendencia de Industria y Comercio.</p>
       <h2>Cuánto tiempo los conservamos</h2>
