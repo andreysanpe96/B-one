@@ -46,12 +46,12 @@ export function ProductCard({ p }: { p: CatalogItem }) {
     <div className="card">
       <Link to={`/producto/${p.slug}`}>
         <span className="frame"><Picture path={p.image_path} alt={p.name} />{p.stock === 0 && <span className="sold">Agotado</span>}</span>
-        <small>{p.brand_name}</small>
+        {/* La marca solo se escribe si el nombre no la trae ya. */}
+        {!p.name.toLowerCase().includes(p.brand_name.toLowerCase()) && <small>{p.brand_name}</small>}
         <strong>{p.name}</strong>
-        <Price list={p.price_cop} final={p.final_price_cop} discount={p.discount_percent} />
         {w && <small>{cop(w.price)} c/u desde {w.min} unidades</small>}
       </Link>
-      {p.stock > 0 && <QuickAdd p={p} />}
+      <QuickAdd p={p} price={<Price list={p.price_cop} final={p.final_price_cop} discount={p.discount_percent} />} />
     </div>
   );
 }

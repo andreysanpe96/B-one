@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { Chevron } from "./Chevron";
 import { Link } from "react-router-dom";
 import { imageUrl } from "../lib/supabase";
@@ -74,8 +74,9 @@ export function Strip({ faces }: { faces: Face[] }) {
   );
 }
 
-/** Fotos fijas cortadas en diagonal, en filas que siempre llenan el ancho. */
+/** Fotos fijas cortadas en diagonal, en filas que siempre llenan el ancho. En computador, hasta ocho en una sola fila. */
 export function Tiles({ faces }: { faces: Face[] }) {
-  const cols = [3, 5, 6, 9].includes(faces.length) ? 3 : Math.min(4, faces.length);
-  return <div className={`tiles c${cols}`}><ul>{faces.map((f) => <Photo key={f.id} {...f} />)}</ul></div>;
+  const n = faces.length;
+  const cols = [n === 4 ? 2 : Math.min(3, n), [3, 5, 6, 9].includes(n) ? 3 : Math.min(4, n), n <= 8 ? n : Math.ceil(n / 2)];
+  return <div className="tiles" style={{ "--s": cols[0], "--m": cols[1], "--l": cols[2] } as CSSProperties}><ul>{faces.map((f) => <Photo key={f.id} {...f} />)}</ul></div>;
 }
