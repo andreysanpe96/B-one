@@ -22,7 +22,7 @@ test("detecta tallas, stock y colores faltantes o repetidos", () => {
   expect(checkTones([ok, { ...ok, color: "" }])).toEqual(["Color: con varios colores, elige uno en cada bloque"]);
 });
 test("referencia final por color, sin repetir la del color", () => {
-  expect([finalRef("00001", " NEG "), finalRef("00001", ""), finalRef(null, null)]).toEqual(["00001-NEG", "00001", ""]);
+  expect([finalRef("00001", " NEG "), finalRef("00001", ""), finalRef(null, null)]).toEqual(["00001NEG", "00001", ""]);
   const t = (color: string, ref: string) => ({ ...newTone(), color, ref, cells: { M: { stock: "1" } } });
   expect(checkTones([t("Negro", "01"), t("Blanco", "01")])).toEqual(["Referencia color: hay una repetida"]);
   expect(checkTones([t("Negro", ""), t("Blanco", "")])).toEqual([]);

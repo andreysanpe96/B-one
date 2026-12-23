@@ -24,7 +24,7 @@ begin
   exception when raise_exception then if sqlerrm not like 'Ya hay un producto%' then raise; end if; end;
   -- Referencia por color: arma la final, se busca, no se repite y se conserva si no llega.
   perform public.save_product(p,dat,array[f1,f2],(select jsonb_agg(jsonb_build_object('id',v.id,'size',v.size,'color',v.color,'stock',v.stock,'expected',v.stock,'color_ref',upper(left(v.color,3)))) from public.product_variants v where v.product_id=p));
-  assert (select search_text like '%r1-neg%' from public.catalog x where x.id=p), 'FALLO: buscar referencia final';
+  assert (select search_text like '%r1neg%' from public.catalog x where x.id=p), 'FALLO: buscar referencia final';
   begin perform public.save_product(p,dat,array[f1,f2],(select jsonb_agg(jsonb_build_object('id',v.id,'size',v.size,'color',v.color,'stock',v.stock,'expected',v.stock,'color_ref','X')) from public.product_variants v where v.product_id=p)); raise exception 'FALLO: referencia de color repetida';
   exception when raise_exception then if sqlerrm not like 'Hay una referencia de color%' then raise; end if; end;
   perform public.save_product(p,dat,array[f1,f2],(select jsonb_agg(jsonb_build_object('id',v.id,'size',v.size,'color',v.color,'stock',v.stock,'expected',v.stock)) from public.product_variants v where v.product_id=p));
@@ -43,7 +43,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub',ana,'role','authenticated','aal','aal1')::text, true);
   o := public.create_order(gen_random_uuid(), jsonb_build_array(jsonb_build_object('variant_id',v1,'quantity',1)), envio,'t1',90000+fee);
   assert (select image_path from public.order_items where order_id=o)=f2, 'FALLO: foto del pedido';
-  assert (select reference from public.order_items where order_id=o)='R1-NEG', 'FALLO: referencia final del pedido';
+  assert (select reference from public.order_items where order_id=o)='R1NEG', 'FALLO: referencia final del pedido';
   begin perform public.edit_order(o,'[]',envio); raise exception 'FALLO: cliente editó'; exception when insufficient_privilege then null; end;
   perform set_config('request.jwt.claims', json_build_object('sub',jefe,'role','authenticated','aal','aal2')::text, true);
   begin perform public.edit_order(o,jsonb_build_array(jsonb_build_object('variant_id',v1,'quantity',50)),envio); raise exception 'FALLO: sobreventa';

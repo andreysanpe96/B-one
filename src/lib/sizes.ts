@@ -61,8 +61,8 @@ export function checkTones(tones: Tone[]): string[] {
   return out;
 }
 
-/** Referencia final: la del producto y la del color, unidas con guion. */
-export const finalRef = (reference?: string | null, colorRef?: string | null) => [reference, colorRef].map((s) => s?.trim()).filter(Boolean).join("-");
+/** Referencia final: la del producto y la del color, unidas sin guion (00001NEG). */
+export const finalRef = (reference?: string | null, colorRef?: string | null) => [reference, colorRef].map((s) => s?.trim()).filter(Boolean).join("");
 
 export const variantRows = (tones: Tone[]) => tones.flatMap((t) => Object.entries(t.cells).map(([size, c]) => ({
   ...(c.id ? { id: c.id, expected: c.expected } : {}), size, color: t.color.trim() || NO_COLOR, color_hex: t.color.trim() && t.hex ? t.hex : null, color_ref: t.ref.trim(), stock: Number(c.stock),
