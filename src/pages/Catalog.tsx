@@ -97,9 +97,10 @@ export function Catalog() {
   const filtered = active > 0 || !!q || sale;
   const items = index.data ?? [];
   // Solo opciones con productos, más las que ya estén elegidas. El género se muestra siempre completo.
+  // Las tallas cambian con los demás filtros: solo salen las que tienen productos con lo elegido.
   const options = (f: Facet, all: [string, string][]): Option[] => {
     const counts = countBy(items, sel, f), any = countBy(items, { genero: [], categoria: [], marca: [], talla: [], color: [] }, f);
-    return all.filter(([v]) => f === "genero" || any.has(v.toLowerCase()) || has(sel[f], v))
+    return all.filter(([v]) => f === "genero" || (f === "talla" ? counts : any).has(v.toLowerCase()) || has(sel[f], v))
       .map(([value, label]) => ({ value, label, count: counts.get(value.toLowerCase()) ?? 0 }));
   };
   const own = (f: "talla" | "color") => unique([...sel[f].filter((v) => !items.some((p) => p.variants.some((x) => has([f === "talla" ? x.size : x.color], v)))),
