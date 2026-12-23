@@ -14,7 +14,7 @@ async function load() {
   const [brands, categories, latest, offers, photos] = await Promise.all([
     must(supabase.from("brands").select("*").eq("active", true).order("position").order("name")) as Promise<Brand[]>,
     must(supabase.from("categories").select("*").eq("active", true).order("position")) as Promise<Category[]>,
-    must(catalog().order("created_at", { ascending: false }).limit(5)) as Promise<CatalogItem[]>,
+    must(catalog().order("created_at", { ascending: false }).limit(6)) as Promise<CatalogItem[]>,
     must(catalog().gt("discount_percent", 0).order("discount_percent", { ascending: false }).limit(12)) as Promise<CatalogItem[]>,
     must(supabase.from("catalog").select("category_slug,image_path").eq("active", true).not("image_path", "is", null)
       .order("created_at", { ascending: false })) as Promise<{ category_slug: string; image_path: string }[]>,
@@ -73,7 +73,7 @@ export function Home() {
           {data.latest.length > 0 && (
             <section className="band" aria-labelledby="h-nuevo">
               <div className="bandhead"><h2 id="h-nuevo">Lo más nuevo</h2><Link to="/catalogo">Ver todos los productos</Link></div>
-              <div className={data.latest.length === 5 ? "grid lead" : "grid"}>{data.latest.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+              <div className="grid">{data.latest.map((p) => <ProductCard key={p.id} p={p} />)}</div>
             </section>
           )}
           {data.offers.length > 0 && (

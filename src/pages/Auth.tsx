@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Mark } from "../components/Logo";
 import { Field, Loading, Message } from "../components/ui";
 import { useStore } from "../lib/store";
-import { errorText, providerEnabled, supabase } from "../lib/supabase";
+import { enabledProviders, errorText, PROVIDERS, supabase, type Provider } from "../lib/supabase";
 import { LEGAL_VERSION, safePath, useAsync, useTitle } from "../lib/util";
 
 type Msg = { kind: "ok" | "error"; text: string } | null;
@@ -33,21 +33,21 @@ function AuthForm({ title, submit, button, children, footer, msg, before }: {
     </div>
   );
 }
-/** Solo aparece si Google está activado en Supabase. Vuelve a /ingresar, que lleva a la página de origen. */
-function GoogleButton({ back, onError }: { back: string; onError: (text: string) => void }) {
-  const { data: enabled } = useAsync(() => providerEnabled("google"), []);
+/** Botones de los accesos activados en Supabase. Vuelven a /ingresar, que lleva a la página de origen. */
+function External({ back, onError }: { back: string; onError: (text: string) => void }) {
+  const { data: providers } = useAsync(enabledProviders, []);
   const [busy, setBusy] = useState(false);
-  if (!enabled) return null;
-  const go = async () => {
+  if (!providers?.length) return null;
+  const go = async (provider: Provider) => {
     setBusy(true);
     const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/ingresar?volver=${encodeURIComponent(back)}`, queryParams: { prompt: "select_account" } },
+      provider,
+      options: { redirectTo: `${window.location.origin}/ingresar?volver=${encodeURIComponent(back)}`, queryParams: provider === "google" ? { prompt: "select_account" } : undefined },
     });
     if (error) { onError(errorText(error)); setBusy(false); }
   };
   return <>
-    <button type="button" className="btn big ghost" disabled={busy} onClick={go}>{busy ? "Abriendo Google…" : "Continuar con Google"}</button>
+    {providers.map((p) => <button key={p} type="button" className="btn big ghost" disabled={busy} onClick={() => go(p)}>Continuar con {PROVIDERS[p]}</button>)}
     <p className="or"><span>o con tu correo</span></p>
   </>;
 }
@@ -58,12 +58,12 @@ export function Login() {
   const [params] = useSearchParams();
   const back = safePath(params.get("volver"));
   const { session, ready } = useStore();
-  const [msg, setMsg] = useState<Msg>(params.get("error") ? { kind: "error", text: "No se completó el ingreso con Google. Inténtalo de nuevo." } : null);
+  const [msg, setMsg] = useState<Msg>(params.get("error") ? { kind: "error", text: "No se completó el ingreso. Inténtalo de nuevo." } : null);
   if (!ready) return <Loading />;
   if (session) return <Navigate to={back === "/" ? "/cuenta" : back} replace />;
   return (
     <AuthForm title="Ingresar" button="Ingresar" msg={msg}
-      before={<GoogleButton back={back} onError={(text) => setMsg({ kind: "error", text })} />}
+      before={<External back={back} onError={(text) => setMsg({ kind: "error", text })} />}
       submit={async (f) => {
         const { error } = await supabase.auth.signInWithPassword({ email: f.email.trim(), password: f.password });
         if (error) setMsg({ kind: "error", text: error.status === 429 ? "Demasiados intentos. Espera unos minutos." : error.code === "email_not_confirmed" ? "Confirma tu correo con el enlace que te enviamos." : "Correo o contraseña incorrectos." });
@@ -83,7 +83,7 @@ export function SignUp() {
   if (session) return <Navigate to={back === "/" ? "/cuenta" : back} replace />;
   return (
     <AuthForm title="Crear cuenta" button="Crear cuenta" msg={msg}
-      before={<GoogleButton back={back} onError={(text) => setMsg({ kind: "error", text })} />}
+      before={<External back={back} onError={(text) => setMsg({ kind: "error", text })} />}
       submit={async (f) => {
         const { error } = await supabase.auth.signUp({
           email: f.email.trim(), password: f.password,

@@ -4,9 +4,7 @@ import { Failed, Field, Loading, Message, Totals } from "../components/ui";
 import { useCartLines } from "../lib/cartLines";
 import { useStore } from "../lib/store";
 import { errorText, must, supabase } from "../lib/supabase";
-import { cop, LEGAL_VERSION, useAsync, useTitle } from "../lib/util";
-
-const DEPARTMENTS = ["Amazonas", "Antioquia", "Arauca", "Atlántico", "Bogotá D.C.", "Bolívar", "Boyacá", "Caldas", "Caquetá", "Casanare", "Cauca", "Cesar", "Chocó", "Córdoba", "Cundinamarca", "Guainía", "Guaviare", "Huila", "La Guajira", "Magdalena", "Meta", "Nariño", "Norte de Santander", "Putumayo", "Quindío", "Risaralda", "San Andrés y Providencia", "Santander", "Sucre", "Tolima", "Valle del Cauca", "Vaupés", "Vichada"];
+import { cop, DEPARTMENTS, LEGAL_VERSION, useAsync, useTitle } from "../lib/util";
 
 export function Checkout() {
   useTitle("Confirmar pedido");

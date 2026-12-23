@@ -8,7 +8,8 @@ import { NotFound } from "../NotFound";
 import { AdminBrands, AdminCategories } from "./Brands";
 import { MfaGate } from "./Mfa";
 import { AdminOrder, AdminOrders } from "./Orders";
-import { AdminProduct, AdminProducts } from "./Products";
+import { AdminProduct } from "./ProductEditor";
+import { AdminProducts } from "./Products";
 import { AdminSettings } from "./Settings";
 
 /** Estas comprobaciones son solo de interfaz. La base de datos exige rol admin + segundo factor en cada operación. */

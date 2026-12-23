@@ -82,7 +82,10 @@ export function Catalog() {
   }, [JSON.stringify(sel), q, sortKey, page]);
 
   const current = meta.data?.brands.find((b) => b.slug === brandParam);
-  const title = current?.name ?? (q ? `Resultados para “${q}”` : (sel.categoria.length === 1 && meta.data?.categories.find((c) => c.slug === sel.categoria[0])?.name || "Catálogo"));
+  const picked = meta.data?.categories.filter((c) => sel.categoria.includes(c.slug)) ?? [];
+  const section = picked.length > 1 && picked.every((c) => c.accessory) ? "Accesorios"
+    : picked.length === 0 && sel.genero.includes("mujer") !== sel.genero.includes("hombre") ? (sel.genero.includes("mujer") ? "Mujer" : "Hombre") : "";
+  const title = current?.name ?? (q ? `Resultados para “${q}”` : (sel.categoria.length === 1 && meta.data?.categories.find((c) => c.slug === sel.categoria[0])?.name || section || "Catálogo"));
   useTitle(title);
   if (brandParam && meta.data && !current) return <NotFound />;
 

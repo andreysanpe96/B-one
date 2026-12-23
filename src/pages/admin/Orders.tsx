@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Empty, Failed, Field, Loading, Message, OrderDetail, PaidPill, StatusPill } from "../../components/ui";
+import { Modal } from "../../components/Modal";
 import { fetchOrder } from "../../lib/orders";
 import { errorText, must, supabase } from "../../lib/supabase";
 import type { Order, OrderStatus } from "../../lib/types";
 import { cop, date, NEXT, PAYABLE, STATUS, useAsync, waLink } from "../../lib/util";
 import { NotFound } from "../NotFound";
+import { OrderEditor } from "./OrderEditor";
 
 const PAGE = 50;
 export function AdminOrders() {
@@ -43,6 +45,8 @@ export function AdminOrder() {
   const { id = "" } = useParams();
   const [note, setNote] = useState("");
   const [shipping, setShipping] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState<{ error?: unknown } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const { data: o, error, loading, reload } = useAsync(() => fetchOrder(id), [id]);
@@ -76,12 +80,18 @@ export function AdminOrder() {
       <div>
         <Link to="/admin/pedidos">Volver a pedidos</Link>
         <h1>Pedido #{o.number}</h1><StatusPill s={o.status} /> <PaidPill o={o} />
-        <OrderDetail order={o} />
+        {o.status === "pendiente" && !editing && <p><button className="btn small ghost" onClick={() => setEditing(true)}>Editar pedido</button></p>}
+        {editing && o.status === "pendiente"
+          ? <OrderEditor order={o} onCancel={() => setEditing(false)} onDone={(error) => { setSaved({ error }); if (!error) { setEditing(false); reload(); } }} />
+          : <OrderDetail order={o} />}
+        {saved && <Modal kind={saved.error ? "error" : "ok"} title={saved.error ? "No se guardaron los cambios" : "Pedido actualizado"} onClose={() => setSaved(null)}
+          actions={<button className="btn" onClick={() => setSaved(null)}>{saved.error ? "Volver y corregir" : "Listo"}</button>}>
+          <p>{saved.error ? errorText(saved.error) : "El total y el stock ya quedaron al día."}</p></Modal>}
       </div>
       <aside className="summary">
         <h2>Cambiar estado</h2>
         {msg && <Message kind={msg.kind}>{msg.text}</Message>}
-        {NEXT[o.status].length === 0 ? <p>Este pedido ya terminó.</p> : <div className="form">
+        {editing ? <p>Guarda o cancela la edición para cambiar el estado.</p> : NEXT[o.status].length === 0 ? <p>Este pedido ya terminó.</p> : <div className="form">
           {needsShipping && <Field label="Costo de envío (COP)" hint="Se suma al total del pedido."><input inputMode="numeric" value={shipping} onChange={(e) => setShipping(e.target.value.replace(/\D/g, ""))} /></Field>}
           <Field label="Nota (opcional)" hint="El cliente la verá, por ejemplo: número de guía."><textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           {NEXT[o.status].map((s, i) => <button key={s} className={`btn ${i ? "ghost" : ""}`} disabled={busy} onClick={() => move(s)}>{ACTION[s]}</button>)}

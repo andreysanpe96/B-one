@@ -17,7 +17,8 @@ npm test && npm run build
 
 - `supabase/migrations`: tablas, permisos (RLS) y funciones. **Los precios, descuentos, stock y estados se calculan aquí.**
 - `supabase/functions/notify`: envía correos y WhatsApp. Solo acepta llamadas firmadas por la base.
-- `supabase/tests/seguridad.sql`: pruebas de permisos y pedidos.
+- `supabase/tests`: pruebas de permisos, pedidos y productos.
+- `save_product` guarda datos, fotos y tallas en una sola operación; `edit_order` cambia pedidos por aprobar.
 - `src/pages`: tienda. `src/pages/admin`: panel.
 
 ## Puesta en marcha
@@ -45,9 +46,9 @@ insert into private.app_config values ('notify_url', 'https://TU-PROYECTO.supaba
 
 y despliega `notify` con `--no-verify-jwt` (valida su propia firma). Cambia también el dominio de Supabase en `vercel.json` y `public/_headers`.
 
-## Ingreso con Google
+## Ingreso con Google o Facebook
 
-El botón aparece solo cuando Google está activado en Supabase.
+Cada botón aparece solo cuando ese acceso está activado en Supabase. Para Google:
 
 1. En Google Cloud > Google Auth Platform, crea un cliente OAuth de tipo **Aplicación web** y publica la aplicación.
 2. URI de redirección autorizada: `https://TU-PROYECTO.supabase.co/auth/v1/callback`.

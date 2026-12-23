@@ -1,0 +1,26 @@
+import { expect, test } from "vitest";
+import { checkTones, newTone, sizesFor, tonesOf, variantRows } from "./sizes";
+import type { Variant } from "./types";
+
+const v = (id: string, size: string, color: string, stock = 1): Variant => ({ id, product_id: "p", size, color, color_hex: "#000000", stock, active: true });
+
+test("agrupa las tallas guardadas por color y las devuelve con su id", () => {
+  const tones = tonesOf([v("1", "L", "Negro", 4), v("2", "S", "Negro"), v("3", "M", "Rojo")]);
+  expect(tones.map((t) => [t.color, Object.keys(t.cells)])).toEqual([["Negro", ["S", "L"]], ["Rojo", ["M"]]]);
+  expect(variantRows(tones)[1]).toEqual({ id: "1", expected: 4, size: "L", color: "Negro", color_hex: "#000000", stock: 4 });
+});
+test("sin color se guarda como Único y sin muestra", () => {
+  expect(variantRows([{ ...newTone(), cells: { M: { stock: "3" } } }])).toEqual([{ size: "M", color: "Único", color_hex: null, stock: 3 }]);
+});
+test("detecta tallas, stock y colores faltantes o repetidos", () => {
+  expect(checkTones([newTone()])[0]).toMatch("marca al menos una");
+  const a = { ...newTone(), color: "Negro", cells: { M: { stock: "" } } };
+  expect(checkTones([a])).toEqual(["Stock de cada talla marcada"]);
+  const ok = { ...a, cells: { M: { stock: "0" } } };
+  expect(checkTones([ok])).toEqual([]);
+  expect(checkTones([ok, { ...ok, color: "negro " }])).toEqual(["Hay un color repetido"]);
+  expect(checkTones([ok, { ...ok, color: "" }])).toEqual(["Color: con varios colores, elige uno en cada bloque"]);
+});
+test("conserva a la vista tallas guardadas que no son del tipo elegido", () => {
+  expect(sizesFor("Ropa", ["3XL"], { ...newTone(), cells: { "38.5": { stock: "1" } } })).toEqual(["XS", "S", "M", "L", "XL", "XXL", "3XL", "38.5"]);
+});

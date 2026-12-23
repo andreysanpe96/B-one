@@ -84,6 +84,7 @@ export function AdminCategories() {
         <ul className="rows plain">{data.map((c) => (
           <li key={c.id}><b>{c.name}</b>
             <label className="check"><input type="checkbox" checked={c.active} onChange={(e) => run(supabase.from("categories").update({ active: e.target.checked }).eq("id", c.id))} /><span>Visible</span></label>
+            <label className="check"><input type="checkbox" checked={c.accessory} onChange={(e) => run(supabase.from("categories").update({ accessory: e.target.checked }).eq("id", c.id))} /><span>Accesorio</span></label>
             <button className="link" onClick={() => window.confirm(`¿Borrar ${c.name}?`) && run(supabase.from("categories").delete().eq("id", c.id))}>Borrar</button></li>))}</ul>}
     </div>
   );

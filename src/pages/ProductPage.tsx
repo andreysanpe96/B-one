@@ -63,7 +63,7 @@ export function ProductPage() {
           <button key={im.id} aria-label={`Foto ${i + 1}`} aria-pressed={i === photo} onClick={() => setPhoto(i)}><Picture path={im.path} alt="" /></button>))}</div>}
       </div>
       <div className="info">
-        <div><Link to={`/marca/${p.brand.slug}`}>{p.brand.name}</Link><h1>{p.name}</h1></div>
+        <div><Link to={`/marca/${p.brand.slug}`}>{p.brand.name}</Link><h1>{p.name}</h1>{p.reference && <small>Ref. {p.reference}</small>}</div>
         <Price list={p.price_cop} final={p.final_price_cop} discount={p.discount_percent} />
         {colors.length > 0 && !(colors.length === 1 && color === "Único") && (
           <fieldset><legend>Color: {color}</legend><div className="options">{colors.map((c) => (

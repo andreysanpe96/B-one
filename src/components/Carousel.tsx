@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { CatalogItem } from "../lib/types";
+import { Chevron } from "./Chevron";
 import { ProductCard } from "./ui";
 
 const EVERY = 4000;
@@ -44,8 +45,8 @@ export function Carousel({ items, label }: { items: CatalogItem[]; label: string
     <div className="carousel" role="group" aria-label={label}>
       <ul ref={track} onTouchStart={() => setManual(true)} onWheel={(e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) setManual(true); }}>{items.map((p) => <li key={p.id}><ProductCard p={p} /></li>)}</ul>
       {overflows && <>
-        <button type="button" className="prev" aria-label="Productos anteriores" aria-disabled={edge.start} onClick={() => move(-1)}><Chevron /></button>
-        <button type="button" className="next" aria-label="Productos siguientes" aria-disabled={edge.end} onClick={() => move(1)}><Chevron /></button>
+        <button type="button" className="arrow prev" aria-label="Productos anteriores" aria-disabled={edge.start} onClick={() => move(-1)}><Chevron /></button>
+        <button type="button" className="arrow next" aria-label="Productos siguientes" aria-disabled={edge.end} onClick={() => move(1)}><Chevron /></button>
       </>}
     </div>
   );
@@ -56,5 +57,3 @@ function stepOf(el: HTMLElement) {
   const [a, b] = el.children as unknown as HTMLElement[];
   return b ? b.offsetLeft - a.offsetLeft : el.clientWidth;
 }
-
-const Chevron = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.5" /></svg>;

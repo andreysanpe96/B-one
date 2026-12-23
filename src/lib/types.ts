@@ -1,16 +1,16 @@
 export type Brand = { id: string; name: string; slug: string; description: string; logo_path: string | null; position: number; active: boolean };
-export type Category = { id: string; name: string; slug: string; position: number; active: boolean };
+export type Category = { id: string; name: string; slug: string; position: number; active: boolean; accessory: boolean };
 export type CatalogItem = {
   id: string; name: string; slug: string; price_cop: number; discount_percent: number; final_price_cop: number;
   featured: boolean; active: boolean; brand_id: string; brand_name: string; brand_slug: string;
   variants: Pick<Variant, "id" | "size" | "color" | "color_hex" | "stock" | "active">[];
   category_name: string; category_slug: string; image_path: string | null; sizes: string[]; stock: number; gender: string | null;
-  wholesale_price_cop: number | null; wholesale_min: number | null;
+  wholesale_price_cop: number | null; wholesale_min: number | null; reference: string | null;
 };
 export type Variant = { id: string; product_id: string; size: string; color: string; color_hex: string | null; stock: number; active: boolean };
 export type ProductImage = { id: string; path: string; position: number };
 export type Product = {
-  id: string; brand_id: string; category_id: string; name: string; slug: string; description: string;
+  id: string; brand_id: string; category_id: string; name: string; slug: string; reference: string | null; description: string;
   price_cop: number; discount_percent: number; final_price_cop: number; active: boolean; featured: boolean; gender: string | null;
   wholesale_price_cop: number | null; wholesale_min: number | null;
 };
@@ -20,7 +20,7 @@ export type Settings = {
 };
 export type OrderStatus = "pendiente" | "aprobado" | "preparando" | "enviado" | "entregado" | "rechazado" | "cancelado";
 export type OrderItem = {
-  id: number; product_name: string; brand_name: string; size: string; color: string; image_path: string | null;
+  id: number; variant_id: string | null; product_name: string; brand_name: string; size: string; color: string; image_path: string | null;
   list_price_cop: number; unit_price_cop: number; quantity: number; wholesale: boolean;
 };
 export type Order = {

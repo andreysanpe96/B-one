@@ -51,7 +51,8 @@ async function sendEmail(job: Job): Promise<Result> {
   if (!env("RESEND_API_KEY") || !env("EMAIL_FROM") || !env("SITE_URL")) return ["omitido", "Correo sin configurar"];
   if (!to) return ["omitido", "Sin destinatario"];
   const n = job.order.number;
-  const t = TEXT[job.status];
+  // Un aviso "pendiente" con nota es una edición del pedido, no uno nuevo.
+  const t = job.status === "pendiente" && job.note ? { subject: "Actualizamos tu pedido", body: "Estos son los datos actuales de tu pedido." } : TEXT[job.status];
   const title = owner ? (job.status === "pendiente" ? `Nuevo pedido #${n}` : `El cliente canceló el pedido #${n}`) : `${t.subject} #${n}`;
   const intro = owner ? (job.status === "pendiente" ? "Revísalo y apruébalo desde el panel." : "El stock ya fue repuesto.") : t.body;
   const link = `${env("SITE_URL")}${owner ? "/admin/pedidos/" : "/pedido/"}${job.order.id}`;
